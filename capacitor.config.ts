@@ -28,7 +28,9 @@ const config: CapacitorConfig = {
   },
   backgroundColor: "#ffffff",
   ios: {
-    contentInset: "always",
+    // Edge-to-edge: the web view handles safe areas itself via CSS
+    // env(safe-area-inset-*), so iOS must not also inset the scroll view.
+    contentInset: "never",
   },
   android: {
     allowMixedContent: false,
@@ -38,6 +40,14 @@ const config: CapacitorConfig = {
       launchShowDuration: 1200,
       backgroundColor: "#b91c1c",
       showSpinner: false,
+    },
+    StatusBar: {
+      // Draw the app under the status bar (full-bleed). The runtime
+      // StatusBarManager flips the icon style per screen; DARK = light icons,
+      // which suits the dark launch screen (dashboard / sign-in).
+      overlaysWebView: true,
+      style: "DARK",
+      backgroundColor: "#00000000",
     },
   },
 };

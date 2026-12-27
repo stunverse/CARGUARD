@@ -8,6 +8,7 @@ import { BRAND, SITE_URL } from "@/lib/constants";
 import { Toaster } from "@/components/ui/toaster";
 import { I18nProvider } from "@/components/i18n-provider";
 import { MetaPixel } from "@/components/meta-pixel";
+import { StatusBarManager } from "@/components/native/status-bar-manager";
 import { getServerLocale } from "@/lib/i18n-server";
 
 const TITLE = `${BRAND.name} — ${BRAND.tagline}`;
@@ -94,6 +95,7 @@ export default async function RootLayout({
             over light screen tops when the web view is edge-to-edge. Invisible
             over dark heroes and in a normal browser tab. */}
         <div aria-hidden className="app-status-scrim" />
+        <StatusBarManager />
         <MetaPixel />
         <I18nProvider locale={locale}>
           {children}
