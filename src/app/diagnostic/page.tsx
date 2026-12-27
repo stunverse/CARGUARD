@@ -10,7 +10,8 @@ import { diagnosisScore, scoreColor, severityColor } from "@/lib/ui/score";
 import { Screen, Hero, Sheet, Card, GradientButton, fieldClass } from "@/components/yuka/kit";
 import { ResultSkeleton } from "@/components/yuka/motion";
 import { haptic, hapticSuccess } from "@/lib/haptic";
-import { extractAudioFeatures } from "@/lib/audio/features";
+import { extractAudioFeatures, type AudioFeatures } from "@/lib/audio/features";
+import { SourceBadge, MeasuredFacts } from "@/components/yuka/explain";
 import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
 import { PartsFinder } from "@/components/yuka/parts-finder";
@@ -91,6 +92,7 @@ function DiagnosticInner() {
   const [garageType, setGarageType] = useState<GarageType>("independant");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
+  const [features, setFeatures] = useState<AudioFeatures | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
   const [level, setLevel] = useState(0);
@@ -115,6 +117,8 @@ function DiagnosticInner() {
     setLoading(true);
     setError(null);
     setResult(null);
+    // Keep the acoustic measurements shown alongside an audio diagnosis.
+    setFeatures((payload.audioFeatures as AudioFeatures | undefined) ?? null);
     try {
       const res = await fetch("/api/diagnose", {
         method: "POST",
@@ -369,6 +373,21 @@ function DiagnosticInner() {
                   <ScoreGauge score={sc} label={col.label} />
                 </div>
               </div>
+
+              {/* Why this result — source + objective measurements */}
+              <div className="cg-rise flex flex-wrap items-center gap-2" style={{ animationDelay: "40ms" }}>
+                <SourceBadge kind="diagnosis" value={result.source} locale={locale} />
+              </div>
+              {result.summary && (
+                <p className="cg-rise px-1 text-sm leading-relaxed text-[#374151]" style={{ animationDelay: "50ms" }}>
+                  {result.summary}
+                </p>
+              )}
+              {features && result.source === "ai" && (
+                <div className="cg-rise" style={{ animationDelay: "60ms" }}>
+                  <MeasuredFacts features={features} locale={locale} />
+                </div>
+              )}
 
               {/* Causes */}
               {result.causes.map((c, i) => {

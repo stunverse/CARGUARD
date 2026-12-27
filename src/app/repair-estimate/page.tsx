@@ -18,6 +18,7 @@ import {
 import { DailyToolGate } from "@/components/daily-tool-gate";
 import { Screen, Hero, Sheet, Card, IconChip, GradientButton, fieldClass } from "@/components/yuka/kit";
 import { ResultSkeleton } from "@/components/yuka/motion";
+import { SourceBadge } from "@/components/yuka/explain";
 import { hapticSuccess } from "@/lib/haptic";
 import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
@@ -185,7 +186,8 @@ function RepairEstimateInner() {
               <div className="min-w-0">
                 <p className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#9aa3af]">{est.categoryLabel}</p>
                 <h2 className="truncate text-lg font-extrabold text-[#111827]">{est.operation}</h2>
-                <p className="truncate text-xs text-[#6B7280]">{est.vehicleLabel} · {VEHICLE_CLASS_LABEL[est.vehicleClass][locale]}{est.source === "ai" ? (fr ? " · estimé par IA" : " · AI estimate") : ""}</p>
+                <p className="truncate text-xs text-[#6B7280]">{est.vehicleLabel} · {VEHICLE_CLASS_LABEL[est.vehicleClass][locale]}</p>
+                <div className="mt-1.5"><SourceBadge kind="estimate" value={est.source} locale={locale} /></div>
               </div>
             </div>
 
