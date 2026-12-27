@@ -84,6 +84,42 @@ function toHtml(r: ShareReport, fr: boolean): string {
 </div><script>window.onload=function(){setTimeout(function(){window.print();},250);};</script></body></html>`;
 }
 
+// Read-only rendering of a saved report — used by the history timeline to
+// re-view a past analysis exactly as it was.
+export function ReportView({ report }: { report: ShareReport }) {
+  const vColor = report.verdict ? TONE_COLOR[report.verdict.tone] : "#111827";
+  return (
+    <div className="space-y-3">
+      {report.verdict && (
+        <span className="inline-block rounded-full px-3.5 py-1.5 text-sm font-extrabold text-white" style={{ background: vColor }}>
+          {report.verdict.label}
+        </span>
+      )}
+      {report.summary && <p className="text-sm leading-relaxed text-[#374151]">{report.summary}</p>}
+      {!!report.rows?.length && (
+        <div className="rounded-2xl border border-[#edeff3] bg-[#f8f9fb] p-3">
+          {report.rows.map((r, i) => (
+            <div key={i} className="flex items-center justify-between gap-3 border-b border-[#edeff3] py-1.5 text-sm last:border-0">
+              <span className="text-[#6B7280]">{r.label}</span>
+              <span className="font-bold text-[#111827]">{r.value}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {(report.bullets ?? []).map((b, i) => (
+        <div key={i}>
+          <p className="mb-1 text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#9aa3af]">{b.heading}</p>
+          <ul className="space-y-1 text-sm text-[#374151]">
+            {b.items.map((it, j) => (
+              <li key={j} className="flex gap-2"><span className="text-[#c2c8d2]">•</span>{it}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function ResultShareBar({ report, locale }: { report: ShareReport; locale: "en" | "fr" }) {
   const fr = locale === "fr";
 

@@ -7,6 +7,7 @@ import {
   CreditCard,
   FileText,
   Gauge,
+  History,
   LayoutDashboard,
   LifeBuoy,
   LogOut,
@@ -24,6 +25,7 @@ import { useI18n } from "@/components/i18n-provider";
 const ITEMS = [
   { href: "/dashboard", key: "nav.home", icon: LayoutDashboard, exact: true },
   { href: "/garage", key: "nav.garage", icon: Gauge, exact: false },
+  { href: "/history", key: "nav.history", icon: History, exact: false },
   { href: "/inspections", key: "nav.inspections", icon: Car, exact: false },
   { href: "/reports", key: "nav.reports", icon: FileText, exact: false },
   { href: "/billing", key: "nav.billing", icon: CreditCard, exact: false },

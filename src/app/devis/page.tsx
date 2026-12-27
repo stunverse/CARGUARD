@@ -11,6 +11,7 @@ import { NextSteps } from "@/components/yuka/next-steps";
 import { loadVehicle, saveVehicle } from "@/lib/vehicle-memory";
 import { compressImage } from "@/lib/image-compress";
 import { postJson } from "@/lib/net";
+import { saveHistory } from "@/lib/history";
 import { hapticSuccess } from "@/lib/haptic";
 import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
@@ -57,6 +58,31 @@ const VERDICT: Record<Lang, Record<string, { t: string; color: string; icon: "ok
 };
 const LINE_COLOR: Record<string, string> = { ok: "text-[#111827]", eleve: "text-amber-600", abusif: "text-[#e5114e]" };
 const LINE_DOT: Record<string, string> = { ok: "#17c964", eleve: "#ff9f1a", abusif: "#e5114e" };
+
+function buildQuoteReport(analysis: Analysis, locale: Lang): ShareReport {
+  const fr = locale === "fr";
+  const v = VERDICT[locale][analysis.verdict];
+  const overcharge = Math.max(0, analysis.totalQuoted - analysis.totalFairHigh);
+  const toneMap: Record<string, "good" | "warn" | "bad"> = { fair: "good", overpriced: "warn", abusive: "bad" };
+  const flagged = analysis.items.filter((it) => it.verdict !== "ok");
+  return {
+    title: fr ? "Devis vérifié par CarGuard" : "Quote checked by CarGuard",
+    verdict: { label: v.t, tone: toneMap[analysis.verdict] ?? "warn" },
+    summary: analysis.summary,
+    rows: [
+      { label: fr ? "Total du devis" : "Quote total", value: money(analysis.totalQuoted, locale) },
+      { label: fr ? "Prix juste" : "Fair price", value: `${money(analysis.totalFairLow, locale)} – ${money(analysis.totalFairHigh, locale)}` },
+      ...(overcharge > 0 ? [{ label: fr ? "Au-dessus du prix juste" : "Above fair price", value: money(overcharge, locale) }] : []),
+    ],
+    bullets: [
+      ...(flagged.length
+        ? [{ heading: fr ? "Lignes à surveiller" : "Lines to watch", items: flagged.map((it) => `${it.label} — ${money(it.quoted, locale)}${it.fairLow != null ? ` (${fr ? "juste" : "fair"} ${money(it.fairLow, locale)}–${money(it.fairHigh ?? it.fairLow, locale)})` : ""}`) }]
+        : []),
+      ...(analysis.toContest.length ? [{ heading: fr ? "À contester / négocier" : "Worth contesting", items: analysis.toContest }] : []),
+    ],
+    disclaimer: analysis.disclaimer,
+  };
+}
 
 export default function DevisPage() {
   return (
@@ -112,6 +138,7 @@ function DevisInner() {
       );
       setAnalysis(d.analysis);
       hapticSuccess();
+      if (d.analysis) void saveHistory("devis", buildQuoteReport(d.analysis, locale));
     } catch (e2) {
       setError(e2 instanceof Error ? e2.message : fr ? "Erreur." : "Error.");
     } finally {
@@ -228,28 +255,9 @@ function DevisInner() {
               </Card>
             )}
 
-            {(() => {
-              const toneMap: Record<string, "good" | "warn" | "bad"> = { fair: "good", overpriced: "warn", abusive: "bad" };
-              const flagged = analysis.items.filter((it) => it.verdict !== "ok");
-              const rep: ShareReport = {
-                title: fr ? "Devis vérifié par CarGuard" : "Quote checked by CarGuard",
-                verdict: { label: v.t, tone: toneMap[analysis.verdict] ?? "warn" },
-                summary: analysis.summary,
-                rows: [
-                  { label: fr ? "Total du devis" : "Quote total", value: money(analysis.totalQuoted, locale) },
-                  { label: fr ? "Prix juste" : "Fair price", value: `${money(analysis.totalFairLow, locale)} – ${money(analysis.totalFairHigh, locale)}` },
-                  ...(overcharge > 0 ? [{ label: fr ? "Au-dessus du prix juste" : "Above fair price", value: money(overcharge, locale) }] : []),
-                ],
-                bullets: [
-                  ...(flagged.length
-                    ? [{ heading: fr ? "Lignes à surveiller" : "Lines to watch", items: flagged.map((it) => `${it.label} — ${money(it.quoted, locale)}${it.fairLow != null ? ` (${fr ? "juste" : "fair"} ${money(it.fairLow, locale)}–${money(it.fairHigh ?? it.fairLow, locale)})` : ""}`) }]
-                    : []),
-                  ...(analysis.toContest.length ? [{ heading: fr ? "À contester / négocier" : "Worth contesting", items: analysis.toContest }] : []),
-                ],
-                disclaimer: analysis.disclaimer,
-              };
-              return <div className="cg-rise" style={{ animationDelay: "180ms" }}><ResultShareBar report={rep} locale={locale} /></div>;
-            })()}
+            <div className="cg-rise" style={{ animationDelay: "180ms" }}>
+              <ResultShareBar report={buildQuoteReport(analysis, locale)} locale={locale} />
+            </div>
 
             <div className="cg-rise" style={{ animationDelay: "210ms" }}>
               <NextSteps

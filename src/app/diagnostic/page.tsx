@@ -17,6 +17,7 @@ import { NextSteps } from "@/components/yuka/next-steps";
 import { loadVehicle, saveVehicle } from "@/lib/vehicle-memory";
 import { compressImage } from "@/lib/image-compress";
 import { postJson } from "@/lib/net";
+import { saveHistory } from "@/lib/history";
 import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
 import { PartsFinder } from "@/components/yuka/parts-finder";
@@ -69,6 +70,32 @@ const URGENCY: Record<Lang, Record<string, { t: string; c: string }>> = {
     stop: { t: "🔴 Stop driving now", c: "text-red-600" },
   },
 };
+
+function buildDiagnosisReport(res: Result, make: string, model: string, year: string, locale: Lang): ShareReport {
+  const fr = locale === "fr";
+  const veh = [make, model, year].filter(Boolean).join(" ");
+  const top = res.causes[0];
+  const urgPlain: Record<string, { label: string; tone: "good" | "warn" | "bad" }> = {
+    ok: { label: fr ? "Tu peux rouler prudemment" : "OK to drive with care", tone: "good" },
+    soon: { label: fr ? "À faire rapidement" : "Fix soon", tone: "warn" },
+    stop: { label: fr ? "Arrête-toi, ne roule plus" : "Stop driving now", tone: "bad" },
+  };
+  return {
+    title: `${fr ? "Diagnostic" : "Diagnosis"}${veh ? " — " + veh : ""}`,
+    verdict: top ? urgPlain[top.urgency] : undefined,
+    summary: res.summary,
+    rows: top?.estimate
+      ? [{ label: fr ? "Prix juste estimé" : "Fair price estimate", value: `${money(top.estimate.total.low, locale)} – ${money(top.estimate.total.high, locale)}` }]
+      : [],
+    bullets: [
+      {
+        heading: fr ? "Causes possibles" : "Possible causes",
+        items: res.causes.map((c) => `${c.label} — ${LIKELIHOOD[locale][c.likelihood]}`),
+      },
+    ],
+    disclaimer: res.disclaimer,
+  };
+}
 
 async function blobToB64(blob: Blob): Promise<string> {
   return new Promise((res) => {
@@ -141,6 +168,9 @@ function DiagnosticInner() {
       );
       setResult(d.result);
       hapticSuccess();
+      // Persist to history (best-effort). mode maps directly to the stored kind.
+      const kind = (payload.mode as "symptom" | "audio" | "photo" | undefined) ?? "symptom";
+      void saveHistory(kind, buildDiagnosisReport(d.result, make, model, year, locale));
     } catch (e) {
       setError(e instanceof Error ? e.message : fr ? "Erreur." : "Error.");
     } finally {
@@ -446,29 +476,9 @@ function DiagnosticInner() {
                 );
               })}
 
-              {(() => {
-                const urgPlain: Record<string, { label: string; tone: "good" | "warn" | "bad" }> = {
-                  ok: { label: fr ? "Tu peux rouler prudemment" : "OK to drive with care", tone: "good" },
-                  soon: { label: fr ? "À faire rapidement" : "Fix soon", tone: "warn" },
-                  stop: { label: fr ? "Arrête-toi, ne roule plus" : "Stop driving now", tone: "bad" },
-                };
-                const rep: ShareReport = {
-                  title: `${fr ? "Diagnostic" : "Diagnosis"}${veh ? " — " + veh : ""}`,
-                  verdict: top ? urgPlain[top.urgency] : undefined,
-                  summary: result.summary,
-                  rows: top?.estimate
-                    ? [{ label: fr ? "Prix juste estimé" : "Fair price estimate", value: `${money(top.estimate.total.low, locale)} – ${money(top.estimate.total.high, locale)}` }]
-                    : [],
-                  bullets: [
-                    {
-                      heading: fr ? "Causes possibles" : "Possible causes",
-                      items: result.causes.map((c) => `${c.label} — ${LIKELIHOOD[locale][c.likelihood]}`),
-                    },
-                  ],
-                  disclaimer: result.disclaimer,
-                };
-                return <div className="cg-rise pt-1"><ResultShareBar report={rep} locale={locale} /></div>;
-              })()}
+              <div className="cg-rise pt-1">
+                <ResultShareBar report={buildDiagnosisReport(result, make, model, year, locale)} locale={locale} />
+              </div>
 
               <div className="cg-rise">
                 <NextSteps

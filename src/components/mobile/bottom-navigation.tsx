@@ -9,6 +9,7 @@ import {
   CreditCard,
   FileText,
   Gauge,
+  History,
   LifeBuoy,
   MoreHorizontal,
   Settings as SettingsIcon,
@@ -27,6 +28,7 @@ const ITEMS = [
 
 // Secondary destinations grouped under the "More" tab (no room in the bar).
 const MORE_ITEMS = [
+  { href: "/history", key: "nav.history", icon: History, match: (p: string) => p.startsWith("/history") },
   { href: "/inspections", key: "nav.inspections", icon: Car, match: (p: string) => p === "/inspections" || (p.startsWith("/inspections/") && !p.endsWith("/new")) },
   { href: "/settings", key: "page.settings", icon: SettingsIcon, match: (p: string) => p.startsWith("/settings") },
   { href: "/billing", key: "nav.billing", icon: CreditCard, match: (p: string) => p.startsWith("/billing") },
