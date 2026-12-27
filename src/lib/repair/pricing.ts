@@ -57,7 +57,8 @@ const SUV_HINTS = [
   // US / common in the US
   "wrangler", "cherokee", "compass", "renegade", "grand cherokee", "explorer", "escape", "edge", "expedition", "bronco", "equinox", "traverse", "tahoe", "suburban", "blazer", "trailblazer", "highlander", "4runner", "sequoia", "pilot", "passport", "rogue", "pathfinder", "murano", "armada", "telluride", "sorento", "santa fe", "palisade", "cx-5", "cx-9", "cx-50", "cx-30", "outback", "forester", "ascent", "crosstrek", "durango", "grand cherokee", "model y", "model x", "mach-e", "xc60", "xc90", "x5", "q7", "gle",
   // more US crossovers / SUVs
-  "yukon", "acadia", "terrain", "kicks", "rogue sport", "encore", "enclave", "envision", "trax", "kona", "venue", "atlas", "tiguan", "crv", "hr-v", "cr-v", "seltos", "sportage",
+  "yukon", "acadia", "terrain", "kicks", "rogue sport", "encore", "enclave", "envision", "envista", "trax", "kona", "venue", "atlas", "tiguan", "crv", "hr-v", "cr-v", "seltos", "sportage",
+  "journey", "hornet", "cx-3", "cx-30", "cx-50", "cx-70", "cx-90", "nautilus", "aviator", "corsair",
 ];
 const CITY_HINTS = [
   "clio", "208", "207", "c3", "500", "twingo", "aygo", "108", "up", "fiesta", "polo", "corsa", "micra", "ibiza", "sandero", "picanto", "i10", "i20", "yaris", "mii", "citigo", "fabia", "swift",
@@ -67,7 +68,7 @@ const CITY_HINTS = [
 const VAN_HINTS = [
   "kangoo", "berlingo", "partner", "caddy", "transit", "trafic", "vivaro", "boxer", "jumper", "ducato", "expert", "scudo", "master", "movano",
   // US minivans / cargo vans
-  "grand caravan", "pacifica", "odyssey", "sienna", "carnival", "express", "savana", "promaster", "metris",
+  "grand caravan", "pacifica", "voyager", "town & country", "town and country", "odyssey", "sienna", "carnival", "express", "savana", "promaster", "metris",
 ];
 
 export function vehicleClass(make?: string | null, model?: string | null): VehicleClass {
