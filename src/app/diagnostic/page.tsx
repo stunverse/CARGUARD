@@ -93,8 +93,13 @@ function DiagnosticInner() {
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
+  const [level, setLevel] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
   const mediaRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const acRef = useRef<AudioContext | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const photoRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -127,6 +132,16 @@ function DiagnosticInner() {
     }
   }
 
+  function stopMeter() {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    if (timerRef.current) clearInterval(timerRef.current);
+    rafRef.current = null;
+    timerRef.current = null;
+    acRef.current?.close().catch(() => {});
+    acRef.current = null;
+    setLevel(0);
+  }
+
   async function startRec() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -134,6 +149,7 @@ function DiagnosticInner() {
       chunksRef.current = [];
       mr.ondataavailable = (e) => e.data.size > 0 && chunksRef.current.push(e.data);
       mr.onstop = async () => {
+        stopMeter();
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(chunksRef.current, { type: "audio/webm" });
         const [base64, audioFeatures] = await Promise.all([
@@ -145,6 +161,36 @@ function DiagnosticInner() {
       mediaRef.current = mr;
       mr.start();
       setRecording(true);
+      haptic(12);
+
+      // Live input meter + elapsed timer to guide the capture.
+      try {
+        type Ctor = new () => AudioContext;
+        const AC: Ctor =
+          window.AudioContext ?? (window as unknown as { webkitAudioContext: Ctor }).webkitAudioContext;
+        const ac = new AC();
+        acRef.current = ac;
+        const srcNode = ac.createMediaStreamSource(stream);
+        const an = ac.createAnalyser();
+        an.fftSize = 512;
+        srcNode.connect(an);
+        const buf = new Uint8Array(an.frequencyBinCount);
+        const loop = () => {
+          an.getByteTimeDomainData(buf);
+          let sum = 0;
+          for (const v of buf) {
+            const x = (v - 128) / 128;
+            sum += x * x;
+          }
+          setLevel(Math.min(1, Math.sqrt(sum / buf.length) * 3));
+          rafRef.current = requestAnimationFrame(loop);
+        };
+        loop();
+      } catch {
+        /* meter is best-effort */
+      }
+      setElapsed(0);
+      timerRef.current = setInterval(() => setElapsed((e) => e + 1), 1000);
     } catch {
       setError(fr ? "Micro indisponible — importe un fichier audio." : "Microphone unavailable — upload an audio file instead.");
     }
@@ -152,7 +198,11 @@ function DiagnosticInner() {
   function stopRec() {
     mediaRef.current?.stop();
     setRecording(false);
+    haptic(12);
   }
+
+  // Clean up the meter/timer if the user navigates away mid-recording.
+  useEffect(() => () => stopMeter(), []);
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>, kind: Mode) {
     const f = e.target.files?.[0];
@@ -226,10 +276,52 @@ function DiagnosticInner() {
 
           {mode === "audio" && (
             <div className="space-y-2.5">
-              <p className="text-sm text-[#6B7280]">{fr ? "Enregistre le bruit (démarrage / ralenti), ou importe un fichier." : "Record the noise (cold start / idle), or upload a file."}</p>
               <input ref={audioRef} type="file" accept="audio/*,video/*" hidden onChange={(e) => onFile(e, "audio")} />
+
+              {!recording && !loading && (
+                <div className="rounded-2xl border border-[#edeff3] bg-[#f8f9fb] p-3.5">
+                  <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.06em] text-[#9aa3af]">{fr ? "Pour une analyse fiable" : "For a reliable read"}</p>
+                  <ol className="space-y-1.5 text-sm text-[#374151]">
+                    {(fr
+                      ? ["Approche le micro du moteur (≈ 30 cm), à l'abri du vent.", "Démarre à froid, laisse tourner au ralenti ~5 s.", "Accélère franchement une fois, puis relâche.", "Vise 10-15 s au total."]
+                      : ["Hold the mic near the engine (~1 ft), shielded from wind.", "Cold-start, let it idle ~5 s.", "Rev it firmly once, then release.", "Aim for 10-15 s total."]
+                    ).map((s, i) => (
+                      <li key={i} className="flex gap-2">
+                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#E50914]/10 text-[11px] font-extrabold text-[#E50914]">{i + 1}</span>
+                        {s}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+
+              {recording && (() => {
+                const phase = elapsed < 5 ? (fr ? "Ralenti — laisse tourner" : "Idle — let it run")
+                  : elapsed < 10 ? (fr ? "Accélère franchement une fois" : "Rev it firmly once")
+                  : (fr ? "Parfait — tu peux arrêter" : "Great — you can stop");
+                const mmss = `${String(Math.floor(elapsed / 60)).padStart(2, "0")}:${String(elapsed % 60).padStart(2, "0")}`;
+                return (
+                  <div className="rounded-2xl border border-[#edeff3] bg-white p-4">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="flex items-center gap-2 text-sm font-extrabold text-[#E50914]">
+                        <span className="inline-block size-2.5 animate-pulse rounded-full bg-[#E50914]" />
+                        {fr ? "Enregistrement" : "Recording"}
+                      </span>
+                      <span className="font-display text-sm font-bold tabular-nums text-[#111827]">{mmss}</span>
+                    </div>
+                    {/* live level meter */}
+                    <div className="h-2.5 overflow-hidden rounded-full bg-[#ECEDEF]">
+                      <div className="h-full rounded-full transition-[width] duration-75"
+                        style={{ width: `${Math.round(level * 100)}%`, backgroundImage: "linear-gradient(90deg,#2ee07f,#ffb454,#E50914)" }} />
+                    </div>
+                    <p className="mt-2 text-center text-sm font-semibold text-[#374151]">{phase}</p>
+                    {level < 0.06 && <p className="mt-1 text-center text-xs text-amber-600">{fr ? "Son faible — rapproche le micro." : "Low signal — move the mic closer."}</p>}
+                  </div>
+                );
+              })()}
+
               {recording ? (
-                <GradientButton tone="red" onClick={stopRec}><Square className="size-5" /> {fr ? "Arrêter l'enregistrement" : "Stop recording"}</GradientButton>
+                <GradientButton tone="red" onClick={stopRec}><Square className="size-5" /> {fr ? "Arrêter et analyser" : "Stop and analyze"}</GradientButton>
               ) : (
                 <GradientButton tone="dark" onClick={startRec} disabled={loading}><Mic className="size-5" /> {fr ? "Enregistrer le bruit" : "Record the noise"}</GradientButton>
               )}
