@@ -72,8 +72,10 @@
     /* Prevent iOS bounce/overscroll feeling like a webpage in the shell. */
     overscroll-behavior-y: none;
   }
-  /* Headings use the display face (Bricolage Grotesque). */
-  h1, h2, h3, h4 {
+  /* Headings + all strong/display text use Bricolage Grotesque, so the brand
+     face reads everywhere (titles, scores, prices, verdicts), not just <h*>. */
+  h1, h2, h3, h4,
+  .font-bold, .font-extrabold, .font-black {
     font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
     letter-spacing: -0.015em;
   }
