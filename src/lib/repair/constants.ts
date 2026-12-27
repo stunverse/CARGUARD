@@ -1,6 +1,6 @@
 // Client-safe types + labels for the repair pricing (no server deps).
 
-export type VehicleClass = "city" | "compact" | "suv" | "premium" | "van";
+export type VehicleClass = "city" | "compact" | "suv" | "premium" | "van" | "truck";
 export type Region = "idf" | "grande_ville" | "ville" | "rural";
 export type GarageType = "concession" | "independant" | "centre_auto";
 
@@ -25,4 +25,5 @@ export const VEHICLE_CLASS_LABEL: Record<VehicleClass, { fr: string; en: string 
   suv: { fr: "SUV / monospace", en: "SUV / MPV" },
   premium: { fr: "Premium", en: "Premium" },
   van: { fr: "Utilitaire", en: "Van" },
+  truck: { fr: "Pick-up / gros 4x4", en: "Pickup truck" },
 };

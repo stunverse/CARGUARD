@@ -32,21 +32,48 @@ const REGION_RATE: Record<"EUR" | "USD", Record<Region, number>> = {
   USD: { idf: 125, grande_ville: 110, ville: 95, rural: 85 },
 };
 const GARAGE_MULT: Record<GarageType, number> = { concession: 1.3, independant: 1.0, centre_auto: 0.95 };
-const LABOR_CLASS: Record<VehicleClass, number> = { city: 0.95, compact: 1.0, suv: 1.15, premium: 1.3, van: 1.2 };
-const PART_CLASS: Record<VehicleClass, number> = { city: 0.9, compact: 1.0, suv: 1.2, premium: 1.6, van: 1.15 };
+const LABOR_CLASS: Record<VehicleClass, number> = { city: 0.95, compact: 1.0, suv: 1.15, premium: 1.3, van: 1.2, truck: 1.25 };
+const PART_CLASS: Record<VehicleClass, number> = { city: 0.9, compact: 1.0, suv: 1.2, premium: 1.6, van: 1.15, truck: 1.3 };
 
 const PREMIUM_MAKES = new Set([
+  // Europe
   "bmw", "audi", "mercedes", "mercedes-benz", "volvo", "lexus", "jaguar",
   "land rover", "porsche", "mini", "alfa romeo", "ds", "infiniti",
+  // US / premium brands common in the US
+  "cadillac", "lincoln", "acura", "genesis", "tesla", "polestar", "rivian",
 ]);
-const SUV_HINTS = ["captiva", "3008", "5008", "tiguan", "qashqai", "kadjar", "x-trail", "duster", "sportage", "tucson", "rav4", "cr-v", "x1", "x3", "q3", "q5", "gla", "glc", "2008", "juke", "kuga", "ecosport", "t-roc", "tiggo", "austral", "arkana"];
-const CITY_HINTS = ["clio", "208", "207", "c3", "500", "twingo", "aygo", "108", "up", "fiesta", "polo", "corsa", "micra", "ibiza", "sandero", "picanto", "i10", "i20", "yaris", "mii", "citigo", "fabia", "swift"];
-const VAN_HINTS = ["kangoo", "berlingo", "partner", "caddy", "transit", "trafic", "vivaro", "boxer", "jumper", "ducato", "expert", "scudo", "master", "movano"];
+// Muscle / sports models (priced like premium even on mainstream makes).
+const SPORT_HINTS = ["mustang", "corvette", "camaro", "challenger", "charger", "gt-r", "gtr", "supra", "miata", "mx-5", "stingray"];
+// Full-size & mid-size pickups (mostly a US segment) — their own class.
+const TRUCK_HINTS = [
+  "f-150", "f150", "f-250", "f250", "f-350", "f350", "f-series",
+  "silverado", "sierra", "ram ", "1500", "2500", "3500", "tundra", "tacoma",
+  "titan", "ridgeline", "colorado", "canyon", "ranger", "frontier", "gladiator",
+  "maverick", "hilux", "dakota", "avalanche",
+];
+const SUV_HINTS = [
+  // Europe
+  "captiva", "3008", "5008", "tiguan", "qashqai", "kadjar", "x-trail", "duster", "sportage", "tucson", "rav4", "cr-v", "x1", "x3", "q3", "q5", "gla", "glc", "2008", "juke", "kuga", "ecosport", "t-roc", "tiggo", "austral", "arkana",
+  // US / common in the US
+  "wrangler", "cherokee", "compass", "renegade", "grand cherokee", "explorer", "escape", "edge", "expedition", "bronco", "equinox", "traverse", "tahoe", "suburban", "blazer", "trailblazer", "highlander", "4runner", "sequoia", "pilot", "passport", "rogue", "pathfinder", "murano", "armada", "telluride", "sorento", "santa fe", "palisade", "cx-5", "cx-9", "cx-50", "outback", "forester", "ascent", "durango", "grand cherokee", "model y", "model x", "mach-e", "xc60", "xc90", "x5", "q7", "gle",
+];
+const CITY_HINTS = [
+  "clio", "208", "207", "c3", "500", "twingo", "aygo", "108", "up", "fiesta", "polo", "corsa", "micra", "ibiza", "sandero", "picanto", "i10", "i20", "yaris", "mii", "citigo", "fabia", "swift",
+  // US-market small cars
+  "mirage", "spark", "fit", "versa", "rio", "accent", "sonic",
+];
+const VAN_HINTS = [
+  "kangoo", "berlingo", "partner", "caddy", "transit", "trafic", "vivaro", "boxer", "jumper", "ducato", "expert", "scudo", "master", "movano",
+  // US minivans / cargo vans
+  "grand caravan", "pacifica", "odyssey", "sienna", "carnival", "express", "savana", "promaster", "metris",
+];
 
 export function vehicleClass(make?: string | null, model?: string | null): VehicleClass {
   const mk = (make || "").toLowerCase().trim();
-  const md = (model || "").toLowerCase();
+  const md = (make ? `${make} ` : "").toLowerCase() + (model || "").toLowerCase();
   if (PREMIUM_MAKES.has(mk)) return "premium";
+  if (SPORT_HINTS.some((h) => md.includes(h))) return "premium";
+  if (TRUCK_HINTS.some((h) => md.includes(h))) return "truck";
   if (VAN_HINTS.some((h) => md.includes(h))) return "van";
   if (SUV_HINTS.some((h) => md.includes(h))) return "suv";
   if (CITY_HINTS.some((h) => md.includes(h))) return "city";
