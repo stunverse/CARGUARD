@@ -9,6 +9,8 @@ import { ResultSkeleton } from "@/components/yuka/motion";
 import { ResultShareBar, type ShareReport } from "@/components/yuka/share-bar";
 import { NextSteps } from "@/components/yuka/next-steps";
 import { loadVehicle, saveVehicle } from "@/lib/vehicle-memory";
+import { compressImage } from "@/lib/image-compress";
+import { postJson } from "@/lib/net";
 import { hapticSuccess } from "@/lib/haptic";
 import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
@@ -56,14 +58,6 @@ const VERDICT: Record<Lang, Record<string, { t: string; color: string; icon: "ok
 const LINE_COLOR: Record<string, string> = { ok: "text-[#111827]", eleve: "text-amber-600", abusif: "text-[#e5114e]" };
 const LINE_DOT: Record<string, string> = { ok: "#17c964", eleve: "#ff9f1a", abusif: "#e5114e" };
 
-async function fileToB64(f: File): Promise<string> {
-  return new Promise((res) => {
-    const r = new FileReader();
-    r.onloadend = () => res(String(r.result).split(",")[1] || "");
-    r.readAsDataURL(f);
-  });
-}
-
 export default function DevisPage() {
   return (
     <DailyToolGate>
@@ -109,16 +103,13 @@ function DevisInner() {
     setAnalysis(null);
     saveVehicle({ make, model, year });
     try {
-      const res = await fetch("/api/devis", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          base64: await fileToB64(f), mimeType: f.type || "image/jpeg",
-          make, model, year: year || null, region, garageType, locale,
-        }),
-      });
-      const d = await res.json();
-      if (!res.ok) throw new Error(d.error ?? (fr ? "Erreur." : "Error."));
+      // Compress a photographed quote (a PDF passes through untouched).
+      const { base64, mimeType } = await compressImage(f);
+      const d = await postJson<{ analysis: typeof analysis }>(
+        "/api/devis",
+        { base64, mimeType, make, model, year: year || null, region, garageType, locale },
+        { fr },
+      );
       setAnalysis(d.analysis);
       hapticSuccess();
     } catch (e2) {

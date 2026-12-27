@@ -22,6 +22,7 @@ import { SourceBadge } from "@/components/yuka/explain";
 import { ResultShareBar, type ShareReport } from "@/components/yuka/share-bar";
 import { NextSteps } from "@/components/yuka/next-steps";
 import { loadVehicle, saveVehicle } from "@/lib/vehicle-memory";
+import { postJson } from "@/lib/net";
 import { hapticSuccess } from "@/lib/haptic";
 import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
@@ -102,18 +103,16 @@ function RepairEstimateInner() {
     setEst(null);
     saveVehicle({ make, model, year });
     try {
-      const res = await fetch("/api/repair/estimate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const d = await postJson<{ estimate: Estimate }>(
+        "/api/repair/estimate",
+        {
           make, model, year: year || null,
           operationCode: problemText.trim() ? undefined : operationCode,
           problemText: problemText.trim() || undefined,
           region, garageType, locale,
-        }),
-      });
-      const d = await res.json();
-      if (!res.ok) throw new Error(d.error ?? (fr ? "Erreur d'estimation." : "Estimate error."));
+        },
+        { fr },
+      );
       setEst(d.estimate);
       hapticSuccess();
     } catch (e) {

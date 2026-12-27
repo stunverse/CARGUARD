@@ -15,6 +15,8 @@ import { SourceBadge, MeasuredFacts } from "@/components/yuka/explain";
 import { ResultShareBar, type ShareReport } from "@/components/yuka/share-bar";
 import { NextSteps } from "@/components/yuka/next-steps";
 import { loadVehicle, saveVehicle } from "@/lib/vehicle-memory";
+import { compressImage } from "@/lib/image-compress";
+import { postJson } from "@/lib/net";
 import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
 import { PartsFinder } from "@/components/yuka/parts-finder";
@@ -132,13 +134,11 @@ function DiagnosticInner() {
     setFeatures((payload.audioFeatures as AudioFeatures | undefined) ?? null);
     saveVehicle({ make, model, year });
     try {
-      const res = await fetch("/api/diagnose", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ make, model, year: year || null, region, garageType, locale, ...payload }),
-      });
-      const d = await res.json();
-      if (!res.ok) throw new Error(d.error ?? (fr ? "Erreur." : "Error."));
+      const d = await postJson<{ result: Result }>(
+        "/api/diagnose",
+        { make, model, year: year || null, region, garageType, locale, ...payload },
+        { fr },
+      );
       setResult(d.result);
       hapticSuccess();
     } catch (e) {
@@ -224,11 +224,15 @@ function DiagnosticInner() {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
-    const base64 = await blobToB64(f);
-    // For audio uploads, compute acoustic features to ground the diagnosis.
-    const audioFeatures =
-      kind === "audio" ? await extractAudioFeatures(await f.arrayBuffer()).catch(() => null) : undefined;
-    send({ mode: kind, base64, mimeType: f.type || (kind === "audio" ? "audio/webm" : "image/jpeg"), audioFeatures });
+    if (kind === "audio") {
+      // Compute acoustic features to ground the diagnosis; audio is already small.
+      const audioFeatures = await extractAudioFeatures(await f.arrayBuffer()).catch(() => null);
+      send({ mode: kind, base64: await blobToB64(f), mimeType: f.type || "audio/webm", audioFeatures });
+    } else {
+      // Downscale the photo before upload (field-network resilience).
+      const { base64, mimeType } = await compressImage(f);
+      send({ mode: kind, base64, mimeType });
+    }
   }
 
   return (
