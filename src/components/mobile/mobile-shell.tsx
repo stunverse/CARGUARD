@@ -24,7 +24,10 @@ export function MobileShell({
           className="pointer-events-none absolute right-[-100px] top-[-60px] h-64 w-64 rounded-full blur-3xl"
           style={{ background: "rgba(229,9,20,0.10)" }}
         />
-        <header className="sticky top-0 z-40 flex items-center justify-between border-b border-[#EFEFEF] bg-white/85 px-5 py-3 backdrop-blur">
+        <header
+          className="sticky top-0 z-40 flex items-center justify-between border-b border-[#EFEFEF] bg-white/85 px-5 py-3 backdrop-blur"
+          style={{ paddingTop: "calc(env(safe-area-inset-top) + 0.75rem)" }}
+        >
           <Link
             href={backHref}
             aria-label="Back"

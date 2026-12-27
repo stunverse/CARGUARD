@@ -34,7 +34,10 @@ export const metadata: Metadata = {
   authors: [{ name: BRAND.name }],
   appleWebApp: {
     capable: true,
-    statusBarStyle: "default",
+    // Edge-to-edge: the web view fills the whole screen (under the status bar
+    // and home indicator). Screens provide their own background + safe-area
+    // padding so the app reads full-bleed, like a native store app.
+    statusBarStyle: "black-translucent",
     title: BRAND.name,
   },
   icons: {
@@ -69,7 +72,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#b91c1c",
+  // Dark status-bar tint (Android PWA) that matches the app's dark top areas.
+  themeColor: "#0e1322",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -86,6 +90,10 @@ export default async function RootLayout({
   return (
     <html lang={locale} suppressHydrationWarning>
       <body>
+        {/* Standalone-only status-bar scrim: keeps the white status icons legible
+            over light screen tops when the web view is edge-to-edge. Invisible
+            over dark heroes and in a normal browser tab. */}
+        <div aria-hidden className="app-status-scrim" />
         <MetaPixel />
         <I18nProvider locale={locale}>
           {children}

@@ -84,10 +84,14 @@ export default async function DashboardPage() {
 
   return (
     <div className="min-h-[calc(100vh-7rem)]">
-      {/* Hero */}
+      {/* Hero — bleeds up behind the status bar on installed apps, content padded below the notch */}
       <div
-        className="relative overflow-hidden px-5 pb-20 pt-6 text-white"
-        style={{ backgroundImage: "radial-gradient(90% 60% at 80% 0%, rgba(255,42,42,0.28) 0%, rgba(255,42,42,0) 55%), linear-gradient(165deg,#1d2440 0%,#0e1322 78%)" }}
+        className="relative overflow-hidden px-5 pb-20 text-white"
+        style={{
+          backgroundImage: "radial-gradient(90% 60% at 80% 0%, rgba(255,42,42,0.28) 0%, rgba(255,42,42,0) 55%), linear-gradient(165deg,#1d2440 0%,#0e1322 78%)",
+          marginTop: "calc(-1 * env(safe-area-inset-top))",
+          paddingTop: "calc(env(safe-area-inset-top) + 1.5rem)",
+        }}
       >
         <div
           className="pointer-events-none absolute inset-0 opacity-[0.05]"

@@ -16,8 +16,12 @@ export function AuthShell({
 }) {
   return (
     <div
-      className="relative flex min-h-screen items-center justify-center overflow-hidden p-5"
-      style={{ backgroundImage: "radial-gradient(100% 70% at 50% 0%, rgba(255,42,42,0.26) 0%, rgba(255,42,42,0) 55%), linear-gradient(165deg,#1d2440 0%,#0e1322 72%)" }}
+      className="relative flex min-h-screen items-center justify-center overflow-hidden px-5"
+      style={{
+        backgroundImage: "radial-gradient(100% 70% at 50% 0%, rgba(255,42,42,0.26) 0%, rgba(255,42,42,0) 55%), linear-gradient(165deg,#1d2440 0%,#0e1322 72%)",
+        paddingTop: "calc(env(safe-area-inset-top) + 1.25rem)",
+        paddingBottom: "calc(env(safe-area-inset-bottom) + 1.25rem)",
+      }}
     >
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.06]"

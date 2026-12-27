@@ -44,7 +44,10 @@ export function Hero({
         className="pointer-events-none absolute inset-0 opacity-[0.07]"
         style={{ backgroundImage: "radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)", backgroundSize: "22px 22px" }}
       />
-      <div className={`relative mx-auto w-full max-w-xl px-5 pt-14 ${tight ? "pb-16" : "pb-20"} text-center`}>
+      <div
+        className={`relative mx-auto w-full max-w-xl px-5 ${tight ? "pb-16" : "pb-20"} text-center`}
+        style={{ paddingTop: "calc(env(safe-area-inset-top) + 3.5rem)" }}
+      >
         {top && <div className="mb-4 flex justify-center">{top}</div>}
         {badge && (
           <span

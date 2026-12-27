@@ -55,7 +55,7 @@ export default async function AppLayout({
 
         <DesktopTopbar />
 
-        <div className="relative min-h-screen pb-28 lg:pb-12">
+        <div className="relative min-h-screen pb-28 pt-[env(safe-area-inset-top)] lg:pb-12 lg:pt-0">
           <div className="lg:mx-auto lg:max-w-5xl">{children}</div>
         </div>
       </div>

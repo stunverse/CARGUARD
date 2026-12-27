@@ -104,6 +104,30 @@
 }
 
 /* =====================================================================
+   Native full-screen (installed app) treatment.
+   In a standalone / native web view the app is edge-to-edge, so the OS
+   status bar overlaps the top of the page. This scrim guarantees the
+   status icons stay readable over light screen tops; it is invisible in
+   a normal browser tab and over dark heroes.
+   ===================================================================== */
+.app-status-scrim {
+  display: none;
+}
+@media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) {
+  .app-status-scrim {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 70;
+    height: calc(env(safe-area-inset-top) + 6px);
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgba(10, 14, 25, 0.5) 0%, rgba(10, 14, 25, 0) 100%);
+  }
+}
+
+/* =====================================================================
    Landing animations (dependency-free). Used by the marketing homepage.
    ===================================================================== */
 @keyframes cg-blob {
