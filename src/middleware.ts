@@ -8,6 +8,7 @@ type CookieToSet = { name: string; value: string; options?: CookieOptions };
 const PROTECTED_PREFIXES = [
   "/dashboard",
   "/garage",
+  "/subscribe",
   "/inspections",
   "/billing",
   "/settings",

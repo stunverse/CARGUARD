@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { ReceiptText, Upload, Loader2, ShieldAlert, ShieldCheck } from "lucide-react";
 import { REGION_LABEL, GARAGE_LABEL, type Region, type GarageType } from "@/lib/repair/constants";
+import { DailyToolGate } from "@/components/daily-tool-gate";
 
 interface Line {
   label: string;
@@ -43,6 +44,14 @@ async function fileToB64(f: File): Promise<string> {
 }
 
 export default function DevisPage() {
+  return (
+    <DailyToolGate>
+      <DevisInner />
+    </DailyToolGate>
+  );
+}
+
+function DevisInner() {
   const [make, setMake] = useState("Renault");
   const [model, setModel] = useState("Clio");
   const [year, setYear] = useState("2016");

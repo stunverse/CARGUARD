@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Stethoscope, Mic, Camera, Square, Loader2, ClipboardList } from "lucide-react";
 import { SYMPTOMS } from "@/lib/diagnosis/symptoms";
 import { REGION_LABEL, GARAGE_LABEL, type Region, type GarageType } from "@/lib/repair/constants";
+import { DailyToolGate } from "@/components/daily-tool-gate";
 
 type Mode = "symptom" | "audio" | "photo";
 
@@ -47,6 +48,14 @@ async function blobToB64(blob: Blob): Promise<string> {
 }
 
 export default function DiagnosticPage() {
+  return (
+    <DailyToolGate>
+      <DiagnosticInner />
+    </DailyToolGate>
+  );
+}
+
+function DiagnosticInner() {
   const [mode, setMode] = useState<Mode>("symptom");
   const [make, setMake] = useState("Renault");
   const [model, setModel] = useState("Clio");

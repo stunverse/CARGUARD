@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { diagnoseSymptom, diagnoseMedia } from "@/lib/diagnosis/analyze";
 import { mediaWithinLimit } from "@/lib/ai/client";
+import { createClient } from "@/lib/supabase/server";
+import { gateDailyTool } from "@/lib/billing/entitlement";
 import type { EstimateInput, GarageType, Region } from "@/lib/repair/pricing";
 
 export const runtime = "nodejs";
@@ -13,6 +15,9 @@ const GARAGES = ["concession", "independant", "centre_auto"];
 // Body: { mode: "symptom"|"audio"|"photo", symptomCode?, base64?, mimeType?,
 //         make, model, year?, region?, garageType?, locale? }
 export async function POST(request: NextRequest) {
+  const gate = await gateDailyTool(await createClient());
+  if (gate.blocked) return NextResponse.json({ error: "Subscription required.", code: gate.code }, { status: gate.status });
+
   const body = await request.json().catch(() => ({}));
   const input: EstimateInput = {
     make: typeof body.make === "string" ? body.make : null,

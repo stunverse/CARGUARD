@@ -15,6 +15,7 @@ import {
   type GarageType,
   type VehicleClass,
 } from "@/lib/repair/constants";
+import { DailyToolGate } from "@/components/daily-tool-gate";
 
 interface Estimate {
   operation: string;
@@ -34,6 +35,14 @@ const eur = (n: number) =>
   new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
 
 export default function RepairEstimatePage() {
+  return (
+    <DailyToolGate>
+      <RepairEstimateInner />
+    </DailyToolGate>
+  );
+}
+
+function RepairEstimateInner() {
   const [make, setMake] = useState("Renault");
   const [model, setModel] = useState("Clio");
   const [year, setYear] = useState("2016");
