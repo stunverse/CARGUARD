@@ -82,6 +82,40 @@ const DETECTED_ISSUE_SCHEMA = {
   required: ["issue_type", "location", "severity", "confidence", "explanation"],
 };
 
+const FULL_INSPECTION_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  properties: {
+    global_summary: { type: "string" },
+    accident_repair_score: { type: "number" },
+    alignment_score: { type: "number" },
+    paint_tone_score: { type: "number" },
+    symmetry_score: { type: "number" },
+    bumpers_lights_score: { type: "number" },
+    overall_consistency_score: { type: "number" },
+    model_risk_score: { type: "number" },
+    risk_level: { type: "string", enum: ["low", "moderate", "high", "very_high"] },
+    recommendation: {
+      type: "string",
+      enum: ["buy", "negotiate", "professional_inspection", "avoid", "insufficient_photos"],
+    },
+    positive_points: { type: "array", items: { type: "string" } },
+    suspicious_points: { type: "array", items: { type: "string" } },
+    most_concerning_photos: { type: "array", items: { type: "string" } },
+    questions_to_ask_seller: { type: "array", items: { type: "string" } },
+    negotiation_arguments: { type: "array", items: { type: "string" } },
+    recommended_next_steps: { type: "array", items: { type: "string" } },
+    professional_inspection_recommended: { type: "boolean" },
+    disclaimer: { type: "string" },
+  },
+  required: [
+    "global_summary", "accident_repair_score", "alignment_score", "paint_tone_score",
+    "symmetry_score", "bumpers_lights_score", "overall_consistency_score", "model_risk_score",
+    "risk_level", "recommendation", "positive_points", "suspicious_points",
+    "most_concerning_photos", "questions_to_ask_seller", "negotiation_arguments",
+    "recommended_next_steps", "professional_inspection_recommended",
+  ],
+};
+
 const PHOTO_ANALYSIS_SCHEMA: Record<string, unknown> = {
   type: "object",
   properties: {
@@ -187,16 +221,29 @@ export async function analyzeInspectionPhoto(
     };
   }
   try {
-    return await runStructuredVision<PhotoAnalysisResult>({
-      system: photoAnalysisPrompt() + languageDirective(language),
-      userText: `This photo is for angle "${code}". Analyze it for signs of accident repair, repaint, panel misalignment or damage. Set photo_point_code to "${code}".`,
-      imageUrls: [imageUrl],
-      schema: {
-        name: "report_photo_analysis",
-        description: "Report the structured visual analysis for this inspection photo.",
-        schema: PHOTO_ANALYSIS_SCHEMA,
-      },
-    });
+    const call = (temperature?: number) =>
+      runStructuredVision<PhotoAnalysisResult>({
+        system: photoAnalysisPrompt() + languageDirective(language),
+        userText: `This photo is for angle "${code}". Analyze it for signs of accident repair, repaint, panel misalignment or damage. Set photo_point_code to "${code}".`,
+        imageUrls: [imageUrl],
+        temperature,
+        schema: {
+          name: "report_photo_analysis",
+          description: "Report the structured visual analysis for this inspection photo.",
+          schema: PHOTO_ANALYSIS_SCHEMA,
+        },
+      });
+
+    // Pass 1 at temperature 0 (deterministic).
+    const first = await call(0);
+    const serious = (first.detected_issues ?? []).filter(
+      (i) => i.severity === "high" || i.severity === "critical",
+    );
+    // "Confirm before you alarm": only serious flags trigger a second,
+    // independent pass. Clean / minor photos cost a single call.
+    if (serious.length === 0) return first;
+    const second = await call(0.45);
+    return reconcilePhotoPasses(first, second, language);
   } catch (err) {
     console.error("analyzeInspectionPhoto failed, falling back:", err);
     return {
@@ -212,6 +259,44 @@ export async function analyzeInspectionPhoto(
       follow_up_photo_requests: [],
     };
   }
+}
+
+// Reconcile two independent passes over the same photo. A serious (high/
+// critical) issue that the second pass did NOT see is treated as unconfirmed:
+// downgraded to "moderate" with halved confidence and a note — so a one-off
+// hallucinated accusation can't drive the verdict. Confirmed issues keep the
+// higher severity. Scores/confidence are averaged (agreement → stability).
+function reconcilePhotoPasses(
+  a: PhotoAnalysisResult,
+  b: PhotoAnalysisResult,
+  language?: string,
+): PhotoAnalysisResult {
+  const fr = (language ?? "").toLowerCase().startsWith("fr");
+  const bTypes = new Set((b.detected_issues ?? []).map((i) => i.issue_type));
+  const note = fr
+    ? " (non confirmé lors d'une seconde analyse — à vérifier sur place)"
+    : " (not confirmed on a second review — verify in person)";
+
+  const detected_issues = (a.detected_issues ?? []).map((i) => {
+    const isSerious = i.severity === "high" || i.severity === "critical";
+    if (isSerious && !bTypes.has(i.issue_type)) {
+      return {
+        ...i,
+        severity: "moderate" as DetectedIssue["severity"],
+        confidence: Math.round(i.confidence * 0.5),
+        explanation: (i.explanation ?? "") + note,
+      };
+    }
+    return i;
+  });
+
+  const avg = (x: number, y: number) => Math.round((x + y) / 2);
+  return {
+    ...a,
+    detected_issues,
+    risk_score: avg(a.risk_score, b.risk_score),
+    confidence: avg(a.confidence, b.confidence),
+  };
 }
 
 // ---------------------------------------------------------------------
@@ -258,9 +343,14 @@ export async function analyzeFullInspection(
         vehicle,
         per_photo_results: photoResults,
         instructions:
-          "Aggregate into the global JSON schema. Be cautious and non-accusatory.",
+          "Aggregate into the global structured result. Be cautious and non-accusatory.",
       }),
       temperature: 0.3,
+      schema: {
+        name: "report_full_inspection",
+        description: "Report the aggregated inspection verdict, scores and guidance.",
+        schema: FULL_INSPECTION_SCHEMA,
+      },
     });
     return { ...result, disclaimer: result.disclaimer || REPORT_DISCLAIMER };
   } catch (err) {
