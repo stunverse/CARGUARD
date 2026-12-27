@@ -114,16 +114,18 @@ export async function diagnoseMedia(params: {
           : "Use these measurements (e.g. high high-band energy + roughness → knock/bearing rattle; stable low dominant → idle; rev present → load-dependent)."}`
       : "";
   try {
-    const data = await runStructuredMedia<{
+    type RawDiagnosis = {
       summary: string;
       causes: { label: string; likelihood: string; severity: string; urgency: string; explanation: string }[];
       suggested_repair: string;
-    }>({
-      system:
-        "You are CarGuard, a cautious automotive fault assistant for a car owner in France. Be prudent and non-diagnostic ('possible', 'may suggest'). Base everything ONLY on the provided media. Output STRICT JSON only.",
-      userText: `${kind === "audio"
-        ? "Listen to this recording of a car (engine sound / noise)."
-        : "Look at this photo from a car (dashboard warning light, engine bay, leak or defect)."} Vehicle: ${[input.year, input.make, input.model].filter(Boolean).join(" ")}.
+    };
+    const runPass = (temperature: number) =>
+      runStructuredMedia<RawDiagnosis>({
+        system:
+          "You are CarGuard, a cautious automotive fault assistant for a car owner in France. Be prudent and non-diagnostic ('possible', 'may suggest'). Base everything ONLY on the provided media. Output STRICT JSON only.",
+        userText: `${kind === "audio"
+          ? "Listen to this recording of a car (engine sound / noise)."
+          : "Look at this photo from a car (dashboard warning light, engine bay, leak or defect)."} Vehicle: ${[input.year, input.make, input.model].filter(Boolean).join(" ")}.
 Identify the most likely causes of the problem and the single most likely repair.
 Return JSON exactly (labels/explanations ${fr ? "in French" : "in English"}):
 {
@@ -131,13 +133,15 @@ Return JSON exactly (labels/explanations ${fr ? "in French" : "in English"}):
  "causes": [{ "label": string, "likelihood": "high|medium|low", "severity": "low|moderate|high|critical", "urgency": "ok|soon|stop", "explanation": string }],
  "suggested_repair": string
 }${featuresBlock}`,
-      base64,
-      mimeType,
-      // High-stakes fault diagnosis → deeper model + schema-enforced output.
-      model: MEDIA_DEEP_MODEL,
-      responseSchema: DIAGNOSIS_SCHEMA,
-      temperature: 0.1,
-    });
+        base64,
+        mimeType,
+        // High-stakes fault diagnosis → deeper model + schema-enforced output.
+        model: MEDIA_DEEP_MODEL,
+        responseSchema: DIAGNOSIS_SCHEMA,
+        temperature,
+      });
+
+    const data = await runPass(0.1);
 
     const causes: DiagnosisCause[] = (data.causes ?? []).slice(0, 4).map((c) => ({
       label: c.label,
@@ -147,6 +151,31 @@ Return JSON exactly (labels/explanations ${fr ? "in French" : "in English"}):
       explanation: c.explanation ?? "",
       estimate: null,
     }));
+
+    // "Confirm before you alarm": a "stop driving" verdict is the most alarming
+    // and costly thing we can tell an owner. Only when one appears do we run a
+    // second, independent pass; a stop the second pass doesn't reproduce is
+    // downgraded to "soon" with a note, so a one-off overreaction can't scare a
+    // user off a drivable car. Non-critical diagnoses stay single-pass.
+    if (causes.some((c) => c.urgency === "stop")) {
+      try {
+        const second = await runPass(0.5);
+        const stopConfirmed = (second.causes ?? []).some((c) => toUrgency(c.urgency ?? "") === "stop");
+        if (!stopConfirmed) {
+          const note = fr
+            ? " (gravité non confirmée à la seconde analyse — fais vérifier rapidement par précaution)"
+            : " (severity not confirmed on a second pass — get it checked soon to be safe)";
+          for (const c of causes) {
+            if (c.urgency === "stop") {
+              c.urgency = toUrgency("soon");
+              c.explanation = (c.explanation ?? "") + note;
+            }
+          }
+        }
+      } catch {
+        /* keep the first pass if the confirmation call fails */
+      }
+    }
 
     // Price the most likely repair.
     if (data.suggested_repair && causes[0]) {
