@@ -6,6 +6,7 @@ import { REGION_LABEL, GARAGE_LABEL, type Region, type GarageType } from "@/lib/
 import { DailyToolGate } from "@/components/daily-tool-gate";
 import { Screen, Hero, Sheet, Card, GradientButton, fieldClass } from "@/components/yuka/kit";
 import { ResultSkeleton } from "@/components/yuka/motion";
+import { ResultShareBar, type ShareReport } from "@/components/yuka/share-bar";
 import { hapticSuccess } from "@/lib/haptic";
 import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
@@ -224,6 +225,29 @@ function DevisInner() {
                 </ul>
               </Card>
             )}
+
+            {(() => {
+              const toneMap: Record<string, "good" | "warn" | "bad"> = { fair: "good", overpriced: "warn", abusive: "bad" };
+              const flagged = analysis.items.filter((it) => it.verdict !== "ok");
+              const rep: ShareReport = {
+                title: fr ? "Devis vérifié par CarGuard" : "Quote checked by CarGuard",
+                verdict: { label: v.t, tone: toneMap[analysis.verdict] ?? "warn" },
+                summary: analysis.summary,
+                rows: [
+                  { label: fr ? "Total du devis" : "Quote total", value: money(analysis.totalQuoted, locale) },
+                  { label: fr ? "Prix juste" : "Fair price", value: `${money(analysis.totalFairLow, locale)} – ${money(analysis.totalFairHigh, locale)}` },
+                  ...(overcharge > 0 ? [{ label: fr ? "Au-dessus du prix juste" : "Above fair price", value: money(overcharge, locale) }] : []),
+                ],
+                bullets: [
+                  ...(flagged.length
+                    ? [{ heading: fr ? "Lignes à surveiller" : "Lines to watch", items: flagged.map((it) => `${it.label} — ${money(it.quoted, locale)}${it.fairLow != null ? ` (${fr ? "juste" : "fair"} ${money(it.fairLow, locale)}–${money(it.fairHigh ?? it.fairLow, locale)})` : ""}`) }]
+                    : []),
+                  ...(analysis.toContest.length ? [{ heading: fr ? "À contester / négocier" : "Worth contesting", items: analysis.toContest }] : []),
+                ],
+                disclaimer: analysis.disclaimer,
+              };
+              return <div className="cg-rise" style={{ animationDelay: "180ms" }}><ResultShareBar report={rep} locale={locale} /></div>;
+            })()}
 
             <p className="px-1 text-[11px] leading-relaxed text-[#9AA3AF]">{analysis.disclaimer}</p>
           </div>

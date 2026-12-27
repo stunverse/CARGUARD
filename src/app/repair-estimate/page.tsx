@@ -19,6 +19,7 @@ import { DailyToolGate } from "@/components/daily-tool-gate";
 import { Screen, Hero, Sheet, Card, IconChip, GradientButton, fieldClass } from "@/components/yuka/kit";
 import { ResultSkeleton } from "@/components/yuka/motion";
 import { SourceBadge } from "@/components/yuka/explain";
+import { ResultShareBar, type ShareReport } from "@/components/yuka/share-bar";
 import { hapticSuccess } from "@/lib/haptic";
 import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
@@ -218,6 +219,25 @@ function RepairEstimateInner() {
               />
 
               {est.note && <p className="mt-3 text-xs text-[#6B7280]">ℹ️ {est.note}</p>}
+
+              {(() => {
+                const rep: ShareReport = {
+                  title: `${est.operation} — ${est.vehicleLabel}`,
+                  summary: fr
+                    ? `Prix juste estimé : ${money(est.total.low, locale)} – ${money(est.total.high, locale)}.`
+                    : `Fair price estimate: ${money(est.total.low, locale)} – ${money(est.total.high, locale)}.`,
+                  rows: [
+                    { label: fr ? "Prix juste estimé" : "Fair price estimate", value: `${money(est.total.low, locale)} – ${money(est.total.high, locale)}` },
+                    { label: fr ? "Pièce (adaptable)" : "Part (aftermarket)", value: `${money(est.part.aftermarket[0], locale)} – ${money(est.part.aftermarket[1], locale)}` },
+                    { label: fr ? "Pièce (origine)" : "Part (OEM)", value: `${money(est.part.oem[0], locale)} – ${money(est.part.oem[1], locale)}` },
+                    { label: fr ? "Main-d'œuvre" : "Labor", value: `${est.labor.hours} h × ${money(est.labor.rate, locale)}/h = ${money(est.labor.cost, locale)}` },
+                    { label: fr ? "Seuil de vigilance" : "Watch threshold", value: money(est.overchargeThreshold, locale) },
+                  ],
+                  disclaimer: est.disclaimer,
+                };
+                return <div className="mt-4"><ResultShareBar report={rep} locale={locale} /></div>;
+              })()}
+
               <p className="mt-3 text-[11px] leading-relaxed text-[#9AA3AF]">{est.disclaimer}</p>
             </div>
           </Card>

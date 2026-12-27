@@ -12,6 +12,7 @@ import { ResultSkeleton } from "@/components/yuka/motion";
 import { haptic, hapticSuccess } from "@/lib/haptic";
 import { extractAudioFeatures, type AudioFeatures } from "@/lib/audio/features";
 import { SourceBadge, MeasuredFacts } from "@/components/yuka/explain";
+import { ResultShareBar, type ShareReport } from "@/components/yuka/share-bar";
 import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
 import { PartsFinder } from "@/components/yuka/parts-finder";
@@ -429,6 +430,30 @@ function DiagnosticInner() {
                   </Card>
                 );
               })}
+
+              {(() => {
+                const urgPlain: Record<string, { label: string; tone: "good" | "warn" | "bad" }> = {
+                  ok: { label: fr ? "Tu peux rouler prudemment" : "OK to drive with care", tone: "good" },
+                  soon: { label: fr ? "À faire rapidement" : "Fix soon", tone: "warn" },
+                  stop: { label: fr ? "Arrête-toi, ne roule plus" : "Stop driving now", tone: "bad" },
+                };
+                const rep: ShareReport = {
+                  title: `${fr ? "Diagnostic" : "Diagnosis"}${veh ? " — " + veh : ""}`,
+                  verdict: top ? urgPlain[top.urgency] : undefined,
+                  summary: result.summary,
+                  rows: top?.estimate
+                    ? [{ label: fr ? "Prix juste estimé" : "Fair price estimate", value: `${money(top.estimate.total.low, locale)} – ${money(top.estimate.total.high, locale)}` }]
+                    : [],
+                  bullets: [
+                    {
+                      heading: fr ? "Causes possibles" : "Possible causes",
+                      items: result.causes.map((c) => `${c.label} — ${LIKELIHOOD[locale][c.likelihood]}`),
+                    },
+                  ],
+                  disclaimer: result.disclaimer,
+                };
+                return <div className="cg-rise pt-1"><ResultShareBar report={rep} locale={locale} /></div>;
+              })()}
 
               <GradientButton tone="dark" className="mt-2" style={{ backgroundImage: "linear-gradient(135deg,#2ee07f,#12a150)", boxShadow: "0 16px 34px rgba(18,161,80,.38)" }}
                 onClick={() => { setResult(null); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
