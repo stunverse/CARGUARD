@@ -64,6 +64,11 @@ const HOW = [
   { icon: Wrench, k: "s3" },
   { icon: FileText, k: "s4" },
 ];
+const DAILY = [
+  { icon: Gauge, href: "/diagnostic", k: "diag" },
+  { icon: FileText, href: "/devis", k: "quote" },
+  { icon: Wrench, href: "/repair-estimate", k: "price" },
+];
 const BODYWORK = [
   { k: "landing.body.1", icon: AlignVerticalJustifyCenter },
   { k: "landing.body.2", icon: Palette },
@@ -358,6 +363,55 @@ export default async function HomePage({
               </Reveal>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* ============================ DAILY TOOLS (anti-ripoff, dark) ============================ */}
+      <section className="relative overflow-hidden bg-[#0B0B12] text-white">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-[0.05]"
+          style={{ backgroundImage: "radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)", backgroundSize: "22px 22px" }}
+        />
+        <div aria-hidden className="pointer-events-none absolute -right-20 top-10 size-72 rounded-full bg-[#E50914]/20 blur-3xl" />
+        <div className="relative mx-auto w-full max-w-6xl px-5 py-16 lg:px-8 lg:py-24">
+          <Reveal className="text-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-bold text-white/85">
+              <Sparkles className="size-3.5 text-[#FF4D4D]" aria-hidden />
+              {t(locale, "landing.daily.badge")}
+            </span>
+            <h2 className="mt-4 text-3xl font-extrabold lg:text-4xl">{t(locale, "landing.daily.title")}</h2>
+            <p className="mx-auto mt-3 max-w-xl text-white/70">{t(locale, "landing.daily.subtitle")}</p>
+          </Reveal>
+          <div className="mt-10 grid gap-5 lg:grid-cols-3">
+            {DAILY.map((card, i) => (
+              <Reveal key={card.k} delay={i * 100}>
+                <Link
+                  href={card.href}
+                  className="group flex h-full flex-col rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition-all hover:-translate-y-1 hover:bg-white/[0.07]"
+                >
+                  <span className="flex size-12 items-center justify-center rounded-2xl text-white" style={{ backgroundImage: RED_GRADIENT, boxShadow: "0 12px 26px rgba(229,9,20,0.4)" }}>
+                    <card.icon className="size-6" aria-hidden />
+                  </span>
+                  <h3 className="mt-4 text-lg font-bold">{t(locale, `landing.daily.${card.k}.title`)}</h3>
+                  <p className="mt-1 flex-1 text-sm leading-relaxed text-white/70">{t(locale, `landing.daily.${card.k}.text`)}</p>
+                  <span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-[#FF7A7A]">
+                    {t(locale, "landing.daily.cta")}
+                    <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                  </span>
+                </Link>
+              </Reveal>
+            ))}
+          </div>
+          <Reveal className="mt-8 text-center">
+            <Link
+              href="/app"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl px-7 text-sm font-bold text-white shadow-[0_16px_40px_rgba(229,9,20,0.45)] transition-transform hover:scale-[1.02]"
+              style={{ backgroundImage: RED_GRADIENT }}
+            >
+              <Wrench className="size-5" aria-hidden /> {t(locale, "landing.daily.cta")}
+            </Link>
+          </Reveal>
         </div>
       </section>
 

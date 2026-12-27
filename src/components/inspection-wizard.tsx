@@ -1136,7 +1136,7 @@ function CaptureStep({
   return (
     <StepShell kicker={kicker} question={title}>
       <p className="text-sm text-[#374151]">{instruction}</p>
-      <p className="mt-2 rounded-lg bg-accent/5 p-3 text-xs text-[#6B7280]">
+      <p className="mt-3 rounded-xl border border-[#e9f6f6] bg-[rgba(39,211,216,0.07)] p-3.5 text-xs leading-relaxed text-[#6B7280]">
         <strong className="text-[#111827]">{t("wiz.whyItMatters")}</strong>
         {why}
       </p>
@@ -1148,7 +1148,12 @@ function CaptureStep({
         type="button"
         onClick={() => camRef.current?.click()}
         disabled={busy}
-        className="relative mt-4 flex aspect-video w-full items-center justify-center overflow-hidden rounded-2xl border border-dashed border-[#E5E7EB] bg-[#F7F8FA]"
+        className={cn(
+          "relative mt-4 flex aspect-video w-full items-center justify-center overflow-hidden rounded-[22px] transition",
+          previewUrl
+            ? "border border-[#e6e9ef] shadow-[0_12px_30px_rgba(17,24,39,0.10)]"
+            : "border border-dashed border-[#d7dbe3] bg-[#F7F8FA]",
+        )}
       >
         {previewUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -2029,10 +2034,10 @@ function PrimaryButton({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "flex h-14 items-center justify-center gap-2 rounded-2xl px-6 text-base font-semibold text-white transition-transform active:scale-[0.98] disabled:opacity-50",
+        "flex h-14 items-center justify-center gap-2 rounded-2xl px-6 text-base font-extrabold text-white transition-transform active:scale-[0.98] disabled:opacity-50",
         className,
       )}
-      style={{ backgroundImage: "linear-gradient(135deg,#FF2A2A 0%,#E50914 45%,#B00008 100%)" }}
+      style={{ backgroundImage: "linear-gradient(135deg,#FF2A2A 0%,#E50914 45%,#B00008 100%)", boxShadow: "0 16px 34px rgba(229,9,20,0.42)" }}
     >
       {loading ? <RefreshCw className="size-5 animate-spin" /> : <ChevronRight className="size-5" />}
       {children}
