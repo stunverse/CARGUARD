@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ReceiptText, Upload, Loader2, ShieldAlert, ShieldCheck } from "lucide-react";
+import { ReceiptText, Upload, Loader2, ShieldAlert, ShieldCheck, Wrench, Stethoscope } from "lucide-react";
 import { REGION_LABEL, GARAGE_LABEL, type Region, type GarageType } from "@/lib/repair/constants";
 import { DailyToolGate } from "@/components/daily-tool-gate";
 import { Screen, Hero, Sheet, Card, GradientButton, fieldClass } from "@/components/yuka/kit";
 import { ResultSkeleton } from "@/components/yuka/motion";
 import { ResultShareBar, type ShareReport } from "@/components/yuka/share-bar";
+import { NextSteps } from "@/components/yuka/next-steps";
+import { loadVehicle, saveVehicle } from "@/lib/vehicle-memory";
 import { hapticSuccess } from "@/lib/haptic";
 import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
@@ -90,6 +92,14 @@ function DevisInner() {
     }
   }, [loading, analysis]);
 
+  // Prefill with the last vehicle the user worked on (carries across tools).
+  useEffect(() => {
+    const v = loadVehicle();
+    if (v.make) setMake(v.make);
+    if (v.model) setModel(v.model);
+    if (v.year) setYear(v.year);
+  }, []);
+
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
     e.target.value = "";
@@ -97,6 +107,7 @@ function DevisInner() {
     setLoading(true);
     setError(null);
     setAnalysis(null);
+    saveVehicle({ make, model, year });
     try {
       const res = await fetch("/api/devis", {
         method: "POST",
@@ -248,6 +259,16 @@ function DevisInner() {
               };
               return <div className="cg-rise" style={{ animationDelay: "180ms" }}><ResultShareBar report={rep} locale={locale} /></div>;
             })()}
+
+            <div className="cg-rise" style={{ animationDelay: "210ms" }}>
+              <NextSteps
+                locale={locale}
+                items={[
+                  { href: "/repair-estimate", icon: Wrench, title: fr ? "Estimer le juste prix d'une réparation" : "Estimate a fair repair price", desc: fr ? "Compare ligne par ligne avec le marché." : "Compare line by line with the market." },
+                  { href: "/diagnostic", icon: Stethoscope, title: fr ? "Un bruit, un voyant ? Diagnostique" : "A noise or warning light? Diagnose it", desc: fr ? "Sache ce qu'elle a avant de payer." : "Know what's wrong before you pay." },
+                ]}
+              />
+            </div>
 
             <p className="px-1 text-[11px] leading-relaxed text-[#9AA3AF]">{analysis.disclaimer}</p>
           </div>

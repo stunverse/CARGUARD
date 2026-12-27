@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Stethoscope, Mic, Camera, Square } from "lucide-react";
+import { Stethoscope, Mic, Camera, Square, ReceiptText, Wrench } from "lucide-react";
 import { SYMPTOMS } from "@/lib/diagnosis/symptoms";
 import { REGION_LABEL, GARAGE_LABEL, type Region, type GarageType } from "@/lib/repair/constants";
 import { DailyToolGate } from "@/components/daily-tool-gate";
@@ -13,6 +13,8 @@ import { haptic, hapticSuccess } from "@/lib/haptic";
 import { extractAudioFeatures, type AudioFeatures } from "@/lib/audio/features";
 import { SourceBadge, MeasuredFacts } from "@/components/yuka/explain";
 import { ResultShareBar, type ShareReport } from "@/components/yuka/share-bar";
+import { NextSteps } from "@/components/yuka/next-steps";
+import { loadVehicle, saveVehicle } from "@/lib/vehicle-memory";
 import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
 import { PartsFinder } from "@/components/yuka/parts-finder";
@@ -114,12 +116,21 @@ function DiagnosticInner() {
     }
   }, [loading, result]);
 
+  // Prefill with the last vehicle the user worked on (carries across tools).
+  useEffect(() => {
+    const v = loadVehicle();
+    if (v.make) setMake(v.make);
+    if (v.model) setModel(v.model);
+    if (v.year) setYear(v.year);
+  }, []);
+
   async function send(payload: Record<string, unknown>) {
     setLoading(true);
     setError(null);
     setResult(null);
     // Keep the acoustic measurements shown alongside an audio diagnosis.
     setFeatures((payload.audioFeatures as AudioFeatures | undefined) ?? null);
+    saveVehicle({ make, model, year });
     try {
       const res = await fetch("/api/diagnose", {
         method: "POST",
@@ -454,6 +465,16 @@ function DiagnosticInner() {
                 };
                 return <div className="cg-rise pt-1"><ResultShareBar report={rep} locale={locale} /></div>;
               })()}
+
+              <div className="cg-rise">
+                <NextSteps
+                  locale={locale}
+                  items={[
+                    { href: "/repair-estimate", icon: Wrench, title: fr ? "Estimer le prix de la réparation" : "Estimate the repair price", desc: fr ? "Connais le juste prix avant le garage." : "Know the fair price before the garage." },
+                    { href: "/devis", icon: ReceiptText, title: fr ? "Vérifier un devis du garage" : "Check a garage quote", desc: fr ? "Photo du devis → analyse anti-arnaque." : "Snap the quote → anti-scam check." },
+                  ]}
+                />
+              </div>
 
               <GradientButton tone="dark" className="mt-2" style={{ backgroundImage: "linear-gradient(135deg,#2ee07f,#12a150)", boxShadow: "0 16px 34px rgba(18,161,80,.38)" }}
                 onClick={() => { setResult(null); window.scrollTo({ top: 0, behavior: "smooth" }); }}>

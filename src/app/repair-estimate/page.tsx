@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Wrench, ShieldAlert, Loader2 } from "lucide-react";
+import { Wrench, ShieldAlert, Loader2, ReceiptText, Stethoscope } from "lucide-react";
 import {
   REPAIR_OPERATIONS,
   REPAIR_CATEGORY_LABEL,
@@ -20,6 +20,8 @@ import { Screen, Hero, Sheet, Card, IconChip, GradientButton, fieldClass } from 
 import { ResultSkeleton } from "@/components/yuka/motion";
 import { SourceBadge } from "@/components/yuka/explain";
 import { ResultShareBar, type ShareReport } from "@/components/yuka/share-bar";
+import { NextSteps } from "@/components/yuka/next-steps";
+import { loadVehicle, saveVehicle } from "@/lib/vehicle-memory";
 import { hapticSuccess } from "@/lib/haptic";
 import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
@@ -77,6 +79,14 @@ function RepairEstimateInner() {
     }
   }, [loading, est]);
 
+  // Prefill with the last vehicle the user worked on (carries across tools).
+  useEffect(() => {
+    const v = loadVehicle();
+    if (v.make) setMake(v.make);
+    if (v.model) setModel(v.model);
+    if (v.year) setYear(v.year);
+  }, []);
+
   const grouped = useMemo(() => {
     const m = new Map<RepairCategory, typeof REPAIR_OPERATIONS>();
     for (const o of REPAIR_OPERATIONS) {
@@ -90,6 +100,7 @@ function RepairEstimateInner() {
     setLoading(true);
     setError(null);
     setEst(null);
+    saveVehicle({ make, model, year });
     try {
       const res = await fetch("/api/repair/estimate", {
         method: "POST",
@@ -237,6 +248,16 @@ function RepairEstimateInner() {
                 };
                 return <div className="mt-4"><ResultShareBar report={rep} locale={locale} /></div>;
               })()}
+
+              <div className="mt-4">
+                <NextSteps
+                  locale={locale}
+                  items={[
+                    { href: "/devis", icon: ReceiptText, title: fr ? "J'ai un devis ? Vérifie-le" : "Got a quote? Check it", desc: fr ? "Compare ce devis à ce juste prix." : "Compare that quote to this fair price." },
+                    { href: "/diagnostic", icon: Stethoscope, title: fr ? "Un bruit, un voyant ? Diagnostique" : "A noise or warning light? Diagnose it", desc: fr ? "Identifie la panne avant de réparer." : "Identify the fault before repairing." },
+                  ]}
+                />
+              </div>
 
               <p className="mt-3 text-[11px] leading-relaxed text-[#9AA3AF]">{est.disclaimer}</p>
             </div>
