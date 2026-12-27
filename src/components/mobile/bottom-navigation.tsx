@@ -15,6 +15,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { haptic } from "@/lib/haptic";
 import { useI18n } from "@/components/i18n-provider";
 
 // Primary tabs shown in the bottom bar (besides the center camera button).
@@ -100,6 +101,7 @@ export function BottomNavigation() {
           <Link
             href="/inspections/new"
             aria-label="Start a new inspection"
+            onClick={() => haptic(12)}
             className="absolute -top-6 flex size-16 items-center justify-center rounded-full text-white shadow-[0_12px_30px_rgba(229,9,20,0.40)] transition-transform active:scale-95"
             style={{ backgroundImage: "linear-gradient(135deg,#FF2A2A 0%,#E50914 45%,#B00008 100%)" }}
           >
@@ -134,15 +136,16 @@ function NavItem({
       href={item.href}
       aria-label={label}
       aria-current={active ? "page" : undefined}
+      onClick={() => haptic()}
       className={cn(
-        "flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
+        "flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors active:scale-95",
         active ? "text-[#E50914]" : "text-[#6B7280] hover:text-[#111827]",
       )}
     >
       <span
         className={cn(
-          "flex size-9 items-center justify-center rounded-full transition-colors",
-          active && "bg-[rgba(229,9,20,0.10)]",
+          "flex size-9 items-center justify-center rounded-full transition-all duration-300",
+          active ? "scale-110 bg-[rgba(229,9,20,0.10)]" : "scale-100",
         )}
       >
         <Icon className="size-5" aria-hidden />
@@ -164,19 +167,19 @@ function MoreButton({
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={() => { haptic(); onClick(); }}
       aria-label={label}
       aria-haspopup="menu"
       aria-expanded={active}
       className={cn(
-        "flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
+        "flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors active:scale-95",
         active ? "text-[#E50914]" : "text-[#6B7280] hover:text-[#111827]",
       )}
     >
       <span
         className={cn(
-          "flex size-9 items-center justify-center rounded-full transition-colors",
-          active && "bg-[rgba(229,9,20,0.10)]",
+          "flex size-9 items-center justify-center rounded-full transition-all duration-300",
+          active ? "scale-110 bg-[rgba(229,9,20,0.10)]" : "scale-100",
         )}
       >
         <MoreHorizontal className="size-5" aria-hidden />

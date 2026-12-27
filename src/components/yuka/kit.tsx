@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode, CSSProperties } from "react";
+import { haptic } from "@/lib/haptic";
 
 /**
  * CarGuard premium UI kit — shared building blocks so every page speaks the
@@ -126,6 +127,7 @@ export function GradientButton({
   tone = "red",
   className = "",
   style,
+  onClick,
   ...rest
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { tone?: "red" | "dark" }) {
   const bg = tone === "red" ? "linear-gradient(135deg,#FF2A2A,#E50914)" : "linear-gradient(135deg,#2b3450,#111827)";
@@ -133,7 +135,11 @@ export function GradientButton({
   return (
     <button
       {...rest}
-      className={`flex h-[54px] w-full items-center justify-center gap-2 rounded-2xl text-[16px] font-extrabold text-white transition-transform active:translate-y-px disabled:opacity-60 ${className}`}
+      onClick={(e) => {
+        if (!rest.disabled) haptic();
+        onClick?.(e);
+      }}
+      className={`flex h-[54px] w-full items-center justify-center gap-2 rounded-2xl text-[16px] font-extrabold text-white transition-transform active:translate-y-px active:scale-[0.985] disabled:opacity-60 ${className}`}
       style={{ backgroundImage: bg, boxShadow: `0 16px 34px ${glow}`, ...style }}
     >
       {children}

@@ -9,6 +9,7 @@ import { ScoreGauge } from "@/components/yuka/score-gauge";
 import { diagnosisScore, scoreColor, severityColor } from "@/lib/ui/score";
 import { Screen, Hero, Sheet, Card, GradientButton, fieldClass } from "@/components/yuka/kit";
 import { ResultSkeleton } from "@/components/yuka/motion";
+import { haptic } from "@/lib/haptic";
 import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
 import { PartsFinder } from "@/components/yuka/parts-finder";
@@ -192,8 +193,8 @@ function DiagnosticInner() {
         {/* Mode tabs */}
         <div className="mb-4 grid grid-cols-3 gap-1 rounded-2xl bg-[#e4e7ee] p-1 text-sm font-bold">
           {([["symptom", fr ? "📝 Symptôme" : "📝 Symptom"], ["audio", fr ? "🎙️ Bruit" : "🎙️ Noise"], ["photo", fr ? "💡 Voyant" : "💡 Warning light"]] as [Mode, string][]).map(([m, label]) => (
-            <button key={m} onClick={() => { setMode(m); setResult(null); setError(null); }}
-              className={"rounded-xl py-2.5 transition " + (mode === m ? "bg-white text-[#111827] shadow-[0_4px_12px_rgba(17,24,39,0.1)]" : "text-[#6B7280]")}>
+            <button key={m} onClick={() => { haptic(6); setMode(m); setResult(null); setError(null); }}
+              className={"rounded-xl py-2.5 transition active:scale-95 " + (mode === m ? "bg-white text-[#111827] shadow-[0_4px_12px_rgba(17,24,39,0.1)]" : "text-[#6B7280]")}>
               {label}
             </button>
           ))}
@@ -204,8 +205,8 @@ function DiagnosticInner() {
           {mode === "symptom" && (
             <div className="grid grid-cols-1 gap-2.5">
               {SYMPTOMS.map((s) => (
-                <button key={s.code} disabled={loading} onClick={() => send({ mode: "symptom", symptomCode: s.code })}
-                  className="flex items-center gap-3 rounded-2xl border border-[#edeff3] bg-white p-3 text-left text-sm shadow-[0_2px_8px_rgba(17,24,39,0.04)] transition active:scale-[0.99] hover:border-[#dfe3ea] disabled:opacity-50">
+                <button key={s.code} disabled={loading} onClick={() => { haptic(); send({ mode: "symptom", symptomCode: s.code }); }}
+                  className="flex items-center gap-3 rounded-2xl border border-[#edeff3] bg-white p-3 text-left text-sm shadow-[0_2px_8px_rgba(17,24,39,0.04)] transition active:scale-[0.98] hover:border-[#dfe3ea] disabled:opacity-50">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#f3f5f9] text-xl">{s.emoji}</span>
                   <span className="font-bold text-[#111827]">{s.label[locale]}</span>
                 </button>

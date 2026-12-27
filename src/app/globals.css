@@ -71,6 +71,14 @@
     font-feature-settings: "rlig" 1, "calt" 1;
     /* Prevent iOS bounce/overscroll feeling like a webpage in the shell. */
     overscroll-behavior-y: none;
+    -webkit-overflow-scrolling: touch;
+    /* Kill the grey flash on tap for a native feel. */
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Remove the 300ms tap delay and the tap flash on interactive elements. */
+  button, a, [role="button"], label, select, summary {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
   /* Headings + all strong/display text use Bricolage Grotesque, so the brand
      face reads everywhere (titles, scores, prices, verdicts), not just <h*>. */
