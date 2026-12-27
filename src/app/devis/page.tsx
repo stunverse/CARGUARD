@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ReceiptText, Upload, Loader2, ShieldAlert, ShieldCheck } from "lucide-react";
 import { REGION_LABEL, GARAGE_LABEL, type Region, type GarageType } from "@/lib/repair/constants";
 import { DailyToolGate } from "@/components/daily-tool-gate";
 import { Screen, Hero, Sheet, Card, GradientButton, fieldClass } from "@/components/yuka/kit";
+import { ResultSkeleton } from "@/components/yuka/motion";
 import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
 
@@ -79,6 +80,13 @@ function DevisInner() {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [error, setError] = useState<string | null>(null);
   const ref = useRef<HTMLInputElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (loading || analysis) {
+      resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [loading, analysis]);
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
@@ -149,11 +157,16 @@ function DevisInner() {
         </GradientButton>
         {error && <p className="mt-4 text-center text-sm text-red-600">{error}</p>}
 
+        <div ref={resultRef} className="scroll-mt-4">
+        {loading && !analysis && (
+          <div className="mt-5 cg-fade"><ResultSkeleton rows={3} /></div>
+        )}
+
         {analysis && v && (
           <div className="mt-5 space-y-3">
             {/* Verdict — dark glow card */}
             <div
-              className="relative overflow-hidden rounded-[26px] p-5 text-center text-white"
+              className="cg-rise relative overflow-hidden rounded-[26px] p-5 text-center text-white"
               style={{ backgroundImage: `radial-gradient(120% 90% at 50% 0%, ${v.color}44 0%, ${v.color}00 60%), linear-gradient(165deg,#1d2440,#0e1322)` }}
             >
               <span className="inline-flex size-14 items-center justify-center rounded-2xl" style={{ background: `${v.color}26`, border: `1px solid ${v.color}66` }}>
@@ -179,7 +192,7 @@ function DevisInner() {
             </div>
 
             {/* Lines */}
-            <Card className="overflow-hidden">
+            <Card className="cg-rise overflow-hidden" style={{ animationDelay: "80ms" }}>
               {analysis.items.map((it, i) => (
                 <div key={i} className="flex items-start gap-3 border-b border-[#F1F2F4] p-3.5 last:border-0">
                   <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: LINE_DOT[it.verdict] }} />
@@ -200,7 +213,7 @@ function DevisInner() {
             </Card>
 
             {analysis.toContest.length > 0 && (
-              <Card className="p-4">
+              <Card className="cg-rise p-4" style={{ animationDelay: "150ms" }}>
                 <p className="mb-2 font-extrabold text-[#111827]">{fr ? "À contester / négocier" : "Worth contesting / negotiating"}</p>
                 <ul className="space-y-1.5 text-sm text-[#374151]">
                   {analysis.toContest.map((t, i) => (
@@ -213,6 +226,7 @@ function DevisInner() {
             <p className="px-1 text-[11px] leading-relaxed text-[#9AA3AF]">{analysis.disclaimer}</p>
           </div>
         )}
+        </div>
       </Sheet>
     </Screen>
   );

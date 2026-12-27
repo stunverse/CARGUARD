@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Wrench, ShieldAlert, Loader2 } from "lucide-react";
 import {
   REPAIR_OPERATIONS,
@@ -17,6 +17,7 @@ import {
 } from "@/lib/repair/constants";
 import { DailyToolGate } from "@/components/daily-tool-gate";
 import { Screen, Hero, Sheet, Card, IconChip, GradientButton, fieldClass } from "@/components/yuka/kit";
+import { ResultSkeleton } from "@/components/yuka/motion";
 import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
 import { PartsFinder } from "@/components/yuka/parts-finder";
@@ -65,6 +66,13 @@ function RepairEstimateInner() {
   const [loading, setLoading] = useState(false);
   const [est, setEst] = useState<Estimate | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (loading || est) {
+      resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [loading, est]);
 
   const grouped = useMemo(() => {
     const m = new Map<RepairCategory, typeof REPAIR_OPERATIONS>();
@@ -164,8 +172,12 @@ function RepairEstimateInner() {
         </Card>
 
         {/* Result */}
+        <div ref={resultRef} className="scroll-mt-4">
+        {loading && !est && (
+          <div className="mt-5 cg-fade"><ResultSkeleton rows={2} /></div>
+        )}
         {est && (
-          <Card className="mt-5 overflow-hidden">
+          <Card className="cg-rise mt-5 overflow-hidden">
             <div className="flex items-center gap-3 p-4">
               <IconChip icon={Wrench} tone="blue" />
               <div className="min-w-0">
@@ -206,6 +218,7 @@ function RepairEstimateInner() {
             </div>
           </Card>
         )}
+        </div>
       </Sheet>
     </Screen>
   );

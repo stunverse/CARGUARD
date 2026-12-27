@@ -1,13 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Stethoscope, Mic, Camera, Square, Loader2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Stethoscope, Mic, Camera, Square } from "lucide-react";
 import { SYMPTOMS } from "@/lib/diagnosis/symptoms";
 import { REGION_LABEL, GARAGE_LABEL, type Region, type GarageType } from "@/lib/repair/constants";
 import { DailyToolGate } from "@/components/daily-tool-gate";
 import { ScoreGauge } from "@/components/yuka/score-gauge";
 import { diagnosisScore, scoreColor, severityColor } from "@/lib/ui/score";
 import { Screen, Hero, Sheet, Card, GradientButton, fieldClass } from "@/components/yuka/kit";
+import { ResultSkeleton } from "@/components/yuka/motion";
 import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
 import { PartsFinder } from "@/components/yuka/parts-finder";
@@ -94,6 +95,14 @@ function DiagnosticInner() {
   const chunksRef = useRef<Blob[]>([]);
   const photoRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLInputElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  // Smoothly scroll the result into view as soon as it (or the skeleton) appears.
+  useEffect(() => {
+    if (loading || result) {
+      resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [loading, result]);
 
   async function send(payload: Record<string, unknown>) {
     setLoading(true);
@@ -191,7 +200,7 @@ function DiagnosticInner() {
         </div>
 
         {/* Entry */}
-        <Card className="p-4">
+        <Card key={mode} className="cg-rise p-4">
           {mode === "symptom" && (
             <div className="grid grid-cols-1 gap-2.5">
               {SYMPTOMS.map((s) => (
@@ -228,9 +237,13 @@ function DiagnosticInner() {
           )}
         </Card>
 
+        <div ref={resultRef} className="scroll-mt-4">
         {loading && (
-          <div className="mt-5 flex items-center justify-center gap-2 text-[#6B7280]">
-            <Loader2 className="size-5 animate-spin" /> {fr ? "Analyse en cours…" : "Analyzing…"}
+          <div className="mt-6 cg-fade">
+            <p className="mb-3 flex items-center justify-center gap-2 text-sm font-semibold text-[#6B7280]">
+              <span className="inline-block size-2 animate-ping rounded-full bg-[#E50914]" /> {fr ? "Analyse en cours…" : "Analyzing…"}
+            </p>
+            <ResultSkeleton rows={2} />
           </div>
         )}
         {error && <p className="mt-4 text-center text-sm text-red-600">{error}</p>}
@@ -245,7 +258,7 @@ function DiagnosticInner() {
             <div className="mt-6 space-y-3">
               {/* Score gauge — dark glow card */}
               <div
-                className="relative overflow-hidden rounded-[26px] p-5 text-center"
+                className="cg-rise relative overflow-hidden rounded-[26px] p-5 text-center"
                 style={{ backgroundImage: `radial-gradient(120% 90% at 50% 0%, ${col.main}3a 0%, ${col.main}00 60%), linear-gradient(165deg,#1d2440,#0e1322)` }}
               >
                 {veh && <p className="mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#aab2c7]">{veh}</p>}
@@ -258,7 +271,7 @@ function DiagnosticInner() {
               {result.causes.map((c, i) => {
                 const sev = severityColor(c.severity);
                 return (
-                  <Card key={i} className="p-4">
+                  <Card key={i} className="cg-rise p-4" style={{ animationDelay: `${(i + 1) * 70}ms` }}>
                     <div className="flex items-center gap-3">
                       <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] text-white" style={{ backgroundImage: `linear-gradient(135deg,${sev}, ${sev}cc)`, boxShadow: `0 8px 20px ${sev}55` }}>
                         <Stethoscope className="size-5" />
@@ -304,6 +317,7 @@ function DiagnosticInner() {
             </div>
           );
         })()}
+        </div>
       </Sheet>
     </Screen>
   );
