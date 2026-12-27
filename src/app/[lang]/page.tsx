@@ -30,7 +30,6 @@ import {
   Zap,
 } from "lucide-react";
 import { LogoMark } from "@/components/mobile/logo-mark";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import { Reveal } from "@/components/landing/reveal";
 import { CountUp } from "@/components/landing/count-up";
 import { createClient } from "@/lib/supabase/server";
@@ -175,7 +174,6 @@ export default async function HomePage({
             <Link href="#pricing" className="hidden px-2 py-1 text-sm font-medium text-white/80 hover:text-white sm:block">
               {t(locale, "landing.nav.pricing")}
             </Link>
-            <LanguageSwitcher />
             <Link href="/login" className="hidden px-2 py-1 text-sm font-medium text-white/80 hover:text-white sm:block">
               {t(locale, "landing.login")}
             </Link>

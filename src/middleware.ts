@@ -32,9 +32,11 @@ function localePrefix(pathname: string): "en" | "fr" | null {
   return null;
 }
 
+// Language is auto-detected from the browser (no manual switcher): French for
+// francophones, English for everyone else. The visitor's most-preferred
+// language wins; the cg_locale cookie is only a render-passing mechanism and is
+// never treated as a saved preference.
 function pickLocale(request: NextRequest): "en" | "fr" {
-  const cookie = request.cookies.get("cg_locale")?.value;
-  if (cookie === "en" || cookie === "fr") return cookie;
   const first = (request.headers.get("accept-language") || "")
     .split(",")[0]
     ?.trim()

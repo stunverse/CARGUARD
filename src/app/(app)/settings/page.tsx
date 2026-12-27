@@ -1,7 +1,6 @@
 import { Settings as SettingsIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { SettingsForm } from "@/components/settings-form";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import { PageHeader } from "@/components/yuka/kit";
 import { getServerLocale } from "@/lib/i18n-server";
 import { t } from "@/lib/i18n";
@@ -24,7 +23,7 @@ export default async function SettingsPage() {
 
   return (
     <div className="px-5 py-6">
-      <PageHeader icon={SettingsIcon} tone="dark" title={t(locale, "page.settings")} right={<LanguageSwitcher />} />
+      <PageHeader icon={SettingsIcon} tone="dark" title={t(locale, "page.settings")} />
       <SettingsForm profile={(profile ?? { email: user!.email }) as Partial<Profile>} />
     </div>
   );

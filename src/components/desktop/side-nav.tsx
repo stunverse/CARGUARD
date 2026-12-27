@@ -17,7 +17,6 @@ import {
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/components/i18n-provider";
-import { LanguageSwitcher } from "@/components/language-switcher";
 
 // Desktop / large-tablet sidebar. Hidden below lg (phones & small tablets use
 // the bottom navigation instead). Same routes as the mobile nav, plus the
@@ -101,7 +100,6 @@ export function SideNav({ isAdmin = false }: { isAdmin?: boolean }) {
       </nav>
 
       <div className="mt-auto flex flex-col gap-2 pt-4">
-        <LanguageSwitcher />
         <button
           type="button"
           onClick={signOut}
