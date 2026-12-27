@@ -1,8 +1,26 @@
-// Lightweight tactile feedback with no native dependency. Uses the Web
-// Vibration API, which works inside the Capacitor Android WebView and on
-// Android/PWA browsers; it's a silent no-op where unsupported (iOS Safari).
-// For richer iOS haptics, swap in @capacitor/haptics later behind this helper.
+import { Capacitor } from "@capacitor/core";
+
+// Tactile feedback.
+//  • On a native build (iOS / Android via Capacitor) it fires the real system
+//    haptic engine — crisp Taptic Engine feedback on iPhone.
+//  • On the web / PWA it falls back to the Web Vibration API (works in the
+//    Android WebView and Android browsers; a silent no-op on iOS Safari).
+//
+// `ms` keeps the call sites simple: a small value (≤8) maps to a Light impact,
+// anything larger to a Medium impact on native.
 export function haptic(ms = 8): void {
+  // Native: use the Capacitor Haptics plugin (lazy import so web bundles don't
+  // eagerly pull it in).
+  if (Capacitor?.isNativePlatform?.()) {
+    import("@capacitor/haptics")
+      .then(({ Haptics, ImpactStyle }) => {
+        Haptics.impact({ style: ms > 8 ? ImpactStyle.Medium : ImpactStyle.Light }).catch(() => {});
+      })
+      .catch(() => {});
+    return;
+  }
+
+  // Web fallback.
   if (typeof navigator === "undefined") return;
   const nav = navigator as Navigator & { vibrate?: (p: number | number[]) => boolean };
   if (typeof nav.vibrate === "function") {
@@ -12,4 +30,19 @@ export function haptic(ms = 8): void {
       /* ignore — feedback is best-effort */
     }
   }
+}
+
+// Stronger confirmation buzz for success states (e.g. a completed analysis).
+export function hapticSuccess(): void {
+  if (Capacitor?.isNativePlatform?.()) {
+    import("@capacitor/haptics")
+      .then(({ Haptics, NotificationType }) => {
+        Haptics.notification({ type: NotificationType.Success }).catch(() => {});
+      })
+      .catch(() => {});
+    return;
+  }
+  if (typeof navigator === "undefined") return;
+  const nav = navigator as Navigator & { vibrate?: (p: number | number[]) => boolean };
+  nav.vibrate?.([10, 40, 10]);
 }

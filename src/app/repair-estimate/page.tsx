@@ -18,6 +18,7 @@ import {
 import { DailyToolGate } from "@/components/daily-tool-gate";
 import { Screen, Hero, Sheet, Card, IconChip, GradientButton, fieldClass } from "@/components/yuka/kit";
 import { ResultSkeleton } from "@/components/yuka/motion";
+import { hapticSuccess } from "@/lib/haptic";
 import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
 import { PartsFinder } from "@/components/yuka/parts-finder";
@@ -101,6 +102,7 @@ function RepairEstimateInner() {
       const d = await res.json();
       if (!res.ok) throw new Error(d.error ?? (fr ? "Erreur d'estimation." : "Estimate error."));
       setEst(d.estimate);
+      hapticSuccess();
     } catch (e) {
       setError(e instanceof Error ? e.message : fr ? "Erreur." : "Error.");
     } finally {

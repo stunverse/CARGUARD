@@ -6,6 +6,7 @@ import { REGION_LABEL, GARAGE_LABEL, type Region, type GarageType } from "@/lib/
 import { DailyToolGate } from "@/components/daily-tool-gate";
 import { Screen, Hero, Sheet, Card, GradientButton, fieldClass } from "@/components/yuka/kit";
 import { ResultSkeleton } from "@/components/yuka/motion";
+import { hapticSuccess } from "@/lib/haptic";
 import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
 
@@ -107,6 +108,7 @@ function DevisInner() {
       const d = await res.json();
       if (!res.ok) throw new Error(d.error ?? (fr ? "Erreur." : "Error."));
       setAnalysis(d.analysis);
+      hapticSuccess();
     } catch (e2) {
       setError(e2 instanceof Error ? e2.message : fr ? "Erreur." : "Error.");
     } finally {

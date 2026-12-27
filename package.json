@@ -17,6 +17,7 @@
     "cap:assets": "capacitor-assets generate --iconBackgroundColor '#b91c1c' --splashBackgroundColor '#ffffff'"
   },
   "dependencies": {
+    "@capacitor/haptics": "^8.0.3",
     "@fontsource-variable/bricolage-grotesque": "^6.0.1",
     "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
     "@revenuecat/purchases-capacitor": "^11.3.3",

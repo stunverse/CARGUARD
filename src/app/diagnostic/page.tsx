@@ -9,7 +9,7 @@ import { ScoreGauge } from "@/components/yuka/score-gauge";
 import { diagnosisScore, scoreColor, severityColor } from "@/lib/ui/score";
 import { Screen, Hero, Sheet, Card, GradientButton, fieldClass } from "@/components/yuka/kit";
 import { ResultSkeleton } from "@/components/yuka/motion";
-import { haptic } from "@/lib/haptic";
+import { haptic, hapticSuccess } from "@/lib/haptic";
 import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
 import { PartsFinder } from "@/components/yuka/parts-finder";
@@ -118,6 +118,7 @@ function DiagnosticInner() {
       const d = await res.json();
       if (!res.ok) throw new Error(d.error ?? (fr ? "Erreur." : "Error."));
       setResult(d.result);
+      hapticSuccess();
     } catch (e) {
       setError(e instanceof Error ? e.message : fr ? "Erreur." : "Error.");
     } finally {
