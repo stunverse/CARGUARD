@@ -55,7 +55,9 @@ const SUV_HINTS = [
   // Europe
   "captiva", "3008", "5008", "tiguan", "qashqai", "kadjar", "x-trail", "duster", "sportage", "tucson", "rav4", "cr-v", "x1", "x3", "q3", "q5", "gla", "glc", "2008", "juke", "kuga", "ecosport", "t-roc", "tiggo", "austral", "arkana",
   // US / common in the US
-  "wrangler", "cherokee", "compass", "renegade", "grand cherokee", "explorer", "escape", "edge", "expedition", "bronco", "equinox", "traverse", "tahoe", "suburban", "blazer", "trailblazer", "highlander", "4runner", "sequoia", "pilot", "passport", "rogue", "pathfinder", "murano", "armada", "telluride", "sorento", "santa fe", "palisade", "cx-5", "cx-9", "cx-50", "outback", "forester", "ascent", "durango", "grand cherokee", "model y", "model x", "mach-e", "xc60", "xc90", "x5", "q7", "gle",
+  "wrangler", "cherokee", "compass", "renegade", "grand cherokee", "explorer", "escape", "edge", "expedition", "bronco", "equinox", "traverse", "tahoe", "suburban", "blazer", "trailblazer", "highlander", "4runner", "sequoia", "pilot", "passport", "rogue", "pathfinder", "murano", "armada", "telluride", "sorento", "santa fe", "palisade", "cx-5", "cx-9", "cx-50", "cx-30", "outback", "forester", "ascent", "crosstrek", "durango", "grand cherokee", "model y", "model x", "mach-e", "xc60", "xc90", "x5", "q7", "gle",
+  // more US crossovers / SUVs
+  "yukon", "acadia", "terrain", "kicks", "rogue sport", "encore", "enclave", "envision", "trax", "kona", "venue", "atlas", "tiguan", "crv", "hr-v", "cr-v", "seltos", "sportage",
 ];
 const CITY_HINTS = [
   "clio", "208", "207", "c3", "500", "twingo", "aygo", "108", "up", "fiesta", "polo", "corsa", "micra", "ibiza", "sandero", "picanto", "i10", "i20", "yaris", "mii", "citigo", "fabia", "swift",
