@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Stethoscope, Mic, Camera, Square, ReceiptText, Wrench } from "lucide-react";
 import { SYMPTOMS } from "@/lib/diagnosis/symptoms";
-import { REGION_LABEL, GARAGE_LABEL, type Region, type GarageType } from "@/lib/repair/constants";
+import { type Region, type GarageType } from "@/lib/repair/constants";
+import { PricingContext } from "@/components/yuka/pricing-context";
 import { DailyToolGate } from "@/components/daily-tool-gate";
 import { ScoreGauge } from "@/components/yuka/score-gauge";
 import { diagnosisScore, scoreColor, severityColor } from "@/lib/ui/score";
@@ -290,14 +291,7 @@ function DiagnosticInner() {
             <input className={fieldClass} placeholder={fr ? "Modèle" : "Model"} value={model} onChange={(e) => setModel(e.target.value)} />
             <input className={fieldClass} placeholder={fr ? "Année" : "Year"} inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value)} />
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <select className={fieldClass} value={region} onChange={(e) => setRegion(e.target.value as Region)}>
-              {(Object.keys(REGION_LABEL) as Region[]).map((k) => <option key={k} value={k}>{REGION_LABEL[k][locale]}</option>)}
-            </select>
-            <select className={fieldClass} value={garageType} onChange={(e) => setGarageType(e.target.value as GarageType)}>
-              {(Object.keys(GARAGE_LABEL) as GarageType[]).map((k) => <option key={k} value={k}>{GARAGE_LABEL[k][locale]}</option>)}
-            </select>
-          </div>
+          <PricingContext region={region} garageType={garageType} onRegion={setRegion} onGarage={setGarageType} locale={locale} />
         </Card>
 
         {/* Mode tabs */}

@@ -6,6 +6,7 @@
 
 import { isMediaConfigured, runStructuredMedia, MEDIA_DEEP_MODEL } from "@/lib/ai/client";
 import type { EstimateInput } from "@/lib/repair/pricing";
+import { localeCurrency, type Locale } from "@/lib/i18n";
 
 // Strict response schema — Gemini enforces it, so the line items always come
 // back well-typed (no missing keys / bad enums to salvage from OCR'd quotes).
@@ -82,8 +83,15 @@ export async function analyzeQuote(params: {
   if (!isMediaConfigured() || !base64) return null;
   const locale = input.locale ?? "fr";
   const fr = locale === "fr";
-  const rate =
-    input.garageType === "concession" ? "80-100" : input.garageType === "centre_auto" ? "55-70" : "55-80";
+  const currency = localeCurrency(locale as Locale) === "EUR" ? "EUR" : "USD";
+  const market = currency === "EUR" ? "France / Western Europe" : "the United States";
+  const unit = currency === "EUR" ? "€/h" : "$/h";
+  const RATE_HINT: Record<"EUR" | "USD", { concession: string; centre_auto: string; independant: string }> = {
+    EUR: { concession: "80-100", centre_auto: "55-70", independant: "55-80" },
+    USD: { concession: "110-160", centre_auto: "90-115", independant: "95-135" },
+  };
+  const g = input.garageType === "concession" ? "concession" : input.garageType === "centre_auto" ? "centre_auto" : "independant";
+  const rate = RATE_HINT[currency][g];
 
   try {
     const data = await runStructuredMedia<{
@@ -96,8 +104,8 @@ export async function analyzeQuote(params: {
       to_contest: string[];
     }>({
       system:
-        "You are CarGuard, protecting a car owner in France from garage over-charging. Read the repair QUOTE carefully, line by line. Compare each line to fair market prices FOR THIS VEHICLE. Be fair but firm: flag only genuine over-charges, useless parts, or phantom work. Output STRICT JSON only.",
-      userText: `Vehicle: ${[input.year, input.make, input.model].filter(Boolean).join(" ")}. Typical labour rate in this area: ${rate} €/h.
+        `You are CarGuard, protecting a car owner in ${market} from garage over-charging. All amounts are in ${currency}. Read the repair QUOTE carefully, line by line. Compare each line to fair market prices FOR THIS VEHICLE in this market. Be fair but firm: flag only genuine over-charges, useless parts, or phantom work. Output STRICT JSON only.`,
+      userText: `Vehicle: ${[input.year, input.make, input.model].filter(Boolean).join(" ")}. Typical labour rate in this area: ${rate} ${unit}.
 Analyse this quote and return JSON exactly (text ${fr ? "in French" : "in English"}):
 {
  "total_quoted": number,

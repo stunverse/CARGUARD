@@ -7,6 +7,7 @@ import {
   Car, Plus, Trash2, Check, X, Stethoscope, ReceiptText, Wrench, Bell, Star,
 } from "lucide-react";
 import { REGION_LABEL, GARAGE_LABEL, type Region, type GarageType } from "@/lib/repair/constants";
+import { PricingContext } from "@/components/yuka/pricing-context";
 import { Card, IconChip, GradientButton, fieldClass } from "@/components/yuka/kit";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
 import { useI18n } from "@/components/i18n-provider";
@@ -221,14 +222,13 @@ function AddVehicleForm({
           ).map(([val, lab]) => <option key={val} value={val}>{lab}</option>)}
         </select>
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <select className={fieldClass} value={f.region} onChange={(e) => set("region", e.target.value)}>
-          {(Object.keys(REGION_LABEL) as Region[]).map((k) => <option key={k} value={k}>{REGION_LABEL[k][locale]}</option>)}
-        </select>
-        <select className={fieldClass} value={f.garage_type} onChange={(e) => set("garage_type", e.target.value)}>
-          {(Object.keys(GARAGE_LABEL) as GarageType[]).map((k) => <option key={k} value={k}>{GARAGE_LABEL[k][locale]}</option>)}
-        </select>
-      </div>
+      <PricingContext
+        region={f.region as Region}
+        garageType={f.garage_type as GarageType}
+        onRegion={(r) => set("region", r)}
+        onGarage={(g) => set("garage_type", g)}
+        locale={locale}
+      />
       <label className="flex items-center gap-2 text-sm text-[#374151]">
         <input type="checkbox" checked={f.is_primary} onChange={(e) => set("is_primary", e.target.checked)} /> {fr ? "Véhicule principal" : "Primary vehicle"}
       </label>

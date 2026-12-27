@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ReceiptText, Upload, Loader2, ShieldAlert, ShieldCheck, Wrench, Stethoscope } from "lucide-react";
-import { REGION_LABEL, GARAGE_LABEL, type Region, type GarageType } from "@/lib/repair/constants";
+import { type Region, type GarageType } from "@/lib/repair/constants";
+import { PricingContext } from "@/components/yuka/pricing-context";
 import { DailyToolGate } from "@/components/daily-tool-gate";
 import { Screen, Hero, Sheet, Card, GradientButton, fieldClass } from "@/components/yuka/kit";
 import { ResultSkeleton } from "@/components/yuka/motion";
@@ -172,14 +173,7 @@ function DevisInner() {
             <input className={fieldClass} placeholder={fr ? "Modèle" : "Model"} value={model} onChange={(e) => setModel(e.target.value)} />
             <input className={fieldClass} placeholder={fr ? "Année" : "Year"} inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value)} />
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <select className={fieldClass} value={region} onChange={(e) => setRegion(e.target.value as Region)}>
-              {(Object.keys(REGION_LABEL) as Region[]).map((k) => <option key={k} value={k}>{REGION_LABEL[k][locale]}</option>)}
-            </select>
-            <select className={fieldClass} value={garageType} onChange={(e) => setGarageType(e.target.value as GarageType)}>
-              {(Object.keys(GARAGE_LABEL) as GarageType[]).map((k) => <option key={k} value={k}>{GARAGE_LABEL[k][locale]}</option>)}
-            </select>
-          </div>
+          <PricingContext region={region} garageType={garageType} onRegion={setRegion} onGarage={setGarageType} locale={locale} />
         </Card>
 
         <input ref={ref} type="file" accept="image/*,application/pdf" hidden onChange={onFile} />

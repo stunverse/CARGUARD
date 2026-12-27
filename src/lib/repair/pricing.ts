@@ -19,11 +19,17 @@ import {
 } from "./operations";
 import type { GarageType, Region, VehicleClass } from "./constants";
 import { isVisionConfigured, runStructuredVision } from "@/lib/ai/client";
+import { localeCurrency, type Locale } from "@/lib/i18n";
 
 export type { GarageType, Region, VehicleClass } from "./constants";
 
-// Average labour rate (€/h) by French area tier (indicative, editable).
-const REGION_RATE: Record<Region, number> = { idf: 90, grande_ville: 72, ville: 62, rural: 55 };
+// Average independent-garage labour rate by area tier, per currency
+// (indicative, editable). The display currency and these rates are picked
+// together from the user's locale so the maths stay consistent per market.
+const REGION_RATE: Record<"EUR" | "USD", Record<Region, number>> = {
+  EUR: { idf: 90, grande_ville: 72, ville: 62, rural: 55 },
+  USD: { idf: 125, grande_ville: 110, ville: 95, rural: 85 },
+};
 const GARAGE_MULT: Record<GarageType, number> = { concession: 1.3, independant: 1.0, centre_auto: 0.95 };
 const LABOR_CLASS: Record<VehicleClass, number> = { city: 0.95, compact: 1.0, suv: 1.15, premium: 1.3, van: 1.2 };
 const PART_CLASS: Record<VehicleClass, number> = { city: 0.9, compact: 1.0, suv: 1.2, premium: 1.6, van: 1.15 };
@@ -72,8 +78,12 @@ export interface RepairEstimate {
 
 const r = (n: number) => Math.round(n);
 
-function hourlyRate(region: Region, garage: GarageType): number {
-  return r(REGION_RATE[region] * GARAGE_MULT[garage]);
+function currencyFor(locale: "fr" | "en"): "EUR" | "USD" {
+  return localeCurrency(locale as Locale) === "EUR" ? "EUR" : "USD";
+}
+
+function hourlyRate(region: Region, garage: GarageType, currency: "EUR" | "USD"): number {
+  return r(REGION_RATE[currency][region] * GARAGE_MULT[garage]);
 }
 
 function vehLabel(i: EstimateInput): string {
@@ -99,7 +109,7 @@ function buildEstimate(op: RepairOperation, input: EstimateInput, source: "catal
   const garage = input.garageType ?? "independant";
   const cls = vehicleClass(input.make, input.model);
 
-  const rate = hourlyRate(region, garage);
+  const rate = hourlyRate(region, garage, currencyFor(locale));
   const hours = Math.round(op.laborHours * LABOR_CLASS[cls] * 10) / 10;
   const labor = r(hours * rate);
 
@@ -136,6 +146,8 @@ export async function estimateRepairAI(
 ): Promise<RepairEstimate | null> {
   if (!isVisionConfigured() || !problemText.trim()) return null;
   const locale = input.locale ?? "fr";
+  const currency = currencyFor(locale);
+  const market = currency === "EUR" ? "France / Western Europe" : "the United States";
   try {
     const data = await runStructuredVision<{
       operation_label: string;
@@ -147,15 +159,15 @@ export async function estimateRepairAI(
       note?: string;
     }>({
       system:
-        "You are CarGuard, estimating a car repair for a used-car owner in France. Give realistic BASE values for a 'compact' car (the app scales them for class and region). Be cautious and non-diagnostic. Output STRICT JSON only.",
+        `You are CarGuard, estimating a car repair for a used-car owner in ${market}. Give realistic BASE part values for a 'compact' car in ${currency} (the app scales them for class and region, and adds labour separately). Be cautious and non-diagnostic. Output STRICT JSON only.`,
       userText: `Vehicle: ${vehLabel(input)}. Problem / requested repair: "${problemText}".
 Return JSON exactly:
 {
  "operation_label": string,              // short repair name${locale === "fr" ? " (in French)" : ""}
  "category": "freinage|distribution|embrayage|moteur|refroidissement|depollution|electrique|suspension|entretien",
  "base_labor_hours": number,             // typical hours for a compact car
- "base_part_low_eur": number,            // aftermarket part, low (compact)
- "base_part_high_eur": number,           // aftermarket part, high (compact)
+ "base_part_low_eur": number,            // aftermarket part, low (compact), in ${currency}
+ "base_part_high_eur": number,           // aftermarket part, high (compact), in ${currency}
  "oem_factor": number,                   // OEM part multiplier (1.2-1.8)
  "note": string                          // one short caution${locale === "fr" ? " in French" : ""}
 }`,

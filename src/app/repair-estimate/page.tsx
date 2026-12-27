@@ -8,8 +8,6 @@ import {
   type RepairCategory,
 } from "@/lib/repair/operations";
 import {
-  REGION_LABEL,
-  GARAGE_LABEL,
   VEHICLE_CLASS_LABEL,
   type Region,
   type GarageType,
@@ -17,6 +15,7 @@ import {
 } from "@/lib/repair/constants";
 import { DailyToolGate } from "@/components/daily-tool-gate";
 import { Screen, Hero, Sheet, Card, IconChip, GradientButton, fieldClass } from "@/components/yuka/kit";
+import { PricingContext } from "@/components/yuka/pricing-context";
 import { ResultSkeleton } from "@/components/yuka/motion";
 import { SourceBadge } from "@/components/yuka/explain";
 import { ResultShareBar, type ShareReport } from "@/components/yuka/share-bar";
@@ -186,18 +185,7 @@ function RepairEstimateInner() {
             <input className={fieldClass} placeholder={fr ? "ex. « ma voiture chauffe et fume blanc »" : 'e.g. "my car overheats and blows white smoke"'} value={problemText} onChange={(e) => setProblemText(e.target.value)} />
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <select className={fieldClass} value={region} onChange={(e) => setRegion(e.target.value as Region)}>
-              {(Object.keys(REGION_LABEL) as Region[]).map((k) => (
-                <option key={k} value={k}>{REGION_LABEL[k][locale]}</option>
-              ))}
-            </select>
-            <select className={fieldClass} value={garageType} onChange={(e) => setGarageType(e.target.value as GarageType)}>
-              {(Object.keys(GARAGE_LABEL) as GarageType[]).map((k) => (
-                <option key={k} value={k}>{GARAGE_LABEL[k][locale]}</option>
-              ))}
-            </select>
-          </div>
+          <PricingContext region={region} garageType={garageType} onRegion={setRegion} onGarage={setGarageType} locale={locale} />
 
           <GradientButton tone="red" onClick={run} disabled={loading}>
             {loading ? <Loader2 className="size-5 animate-spin" /> : <Wrench className="size-5" />}
