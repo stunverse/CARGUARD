@@ -1,4 +1,8 @@
 import type { Metadata, Viewport } from "next";
+// Self-hosted fonts (bundled, no build-time network): Plus Jakarta Sans (body)
+// + Bricolage Grotesque (headings). Family names and CSS vars set in globals.css.
+import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource-variable/bricolage-grotesque";
 import "./globals.css";
 import { BRAND, SITE_URL } from "@/lib/constants";
 import { Toaster } from "@/components/ui/toaster";

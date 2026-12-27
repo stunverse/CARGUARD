@@ -4,6 +4,8 @@
 
 @layer base {
   :root {
+    --font-sans: "Plus Jakarta Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-display: "Bricolage Grotesque Variable", "Plus Jakarta Sans Variable", system-ui, sans-serif;
     --background: 0 0% 100%;
     --foreground: 0 0% 9%;
 
@@ -65,10 +67,15 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background text-foreground antialiased font-sans;
     font-feature-settings: "rlig" 1, "calt" 1;
     /* Prevent iOS bounce/overscroll feeling like a webpage in the shell. */
     overscroll-behavior-y: none;
+  }
+  /* Headings use the display face (Bricolage Grotesque). */
+  h1, h2, h3, h4 {
+    font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+    letter-spacing: -0.015em;
   }
 }
 
