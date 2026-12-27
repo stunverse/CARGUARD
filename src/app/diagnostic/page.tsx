@@ -8,6 +8,7 @@ import { DailyToolGate } from "@/components/daily-tool-gate";
 import { ScoreGauge } from "@/components/yuka/score-gauge";
 import { diagnosisScore, scoreColor, severityColor } from "@/lib/ui/score";
 import { Screen, Hero, Sheet, Card, GradientButton, fieldClass } from "@/components/yuka/kit";
+import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
 import { PartsFinder } from "@/components/yuka/parts-finder";
 import { termsForLabel } from "@/lib/parts/retailers";
@@ -35,14 +36,29 @@ interface Result {
   source: string;
 }
 
-const eur = (n: number) =>
-  new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
+type Lang = "en" | "fr";
+const money = (n: number, locale: Lang) =>
+  new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", {
+    style: "currency",
+    currency: locale === "fr" ? "EUR" : "USD",
+    maximumFractionDigits: 0,
+  }).format(n);
 
-const LIKELIHOOD: Record<string, string> = { high: "Très probable", medium: "Possible", low: "Moins probable" };
-const URGENCY: Record<string, { t: string; c: string }> = {
-  ok: { t: "🟢 Tu peux rouler prudemment", c: "text-risk-low" },
-  soon: { t: "🟠 À faire rapidement", c: "text-amber-600" },
-  stop: { t: "🔴 Arrête-toi, ne roule plus", c: "text-red-600" },
+const LIKELIHOOD: Record<Lang, Record<string, string>> = {
+  fr: { high: "Très probable", medium: "Possible", low: "Moins probable" },
+  en: { high: "Very likely", medium: "Possible", low: "Less likely" },
+};
+const URGENCY: Record<Lang, Record<string, { t: string; c: string }>> = {
+  fr: {
+    ok: { t: "🟢 Tu peux rouler prudemment", c: "text-risk-low" },
+    soon: { t: "🟠 À faire rapidement", c: "text-amber-600" },
+    stop: { t: "🔴 Arrête-toi, ne roule plus", c: "text-red-600" },
+  },
+  en: {
+    ok: { t: "🟢 OK to drive with care", c: "text-risk-low" },
+    soon: { t: "🟠 Fix soon", c: "text-amber-600" },
+    stop: { t: "🔴 Stop driving now", c: "text-red-600" },
+  },
 };
 
 async function blobToB64(blob: Blob): Promise<string> {
@@ -62,6 +78,8 @@ export default function DiagnosticPage() {
 }
 
 function DiagnosticInner() {
+  const { locale } = useI18n();
+  const fr = locale === "fr";
   const [mode, setMode] = useState<Mode>("symptom");
   const [make, setMake] = useState("Renault");
   const [model, setModel] = useState("Clio");
@@ -85,13 +103,13 @@ function DiagnosticInner() {
       const res = await fetch("/api/diagnose", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ make, model, year: year || null, region, garageType, locale: "fr", ...payload }),
+        body: JSON.stringify({ make, model, year: year || null, region, garageType, locale, ...payload }),
       });
       const d = await res.json();
-      if (!res.ok) throw new Error(d.error ?? "Erreur.");
+      if (!res.ok) throw new Error(d.error ?? (fr ? "Erreur." : "Error."));
       setResult(d.result);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur.");
+      setError(e instanceof Error ? e.message : fr ? "Erreur." : "Error.");
     } finally {
       setLoading(false);
     }
@@ -112,7 +130,7 @@ function DiagnosticInner() {
       mr.start();
       setRecording(true);
     } catch {
-      setError("Micro indisponible — importe un fichier audio.");
+      setError(fr ? "Micro indisponible — importe un fichier audio." : "Microphone unavailable — upload an audio file instead.");
     }
   }
   function stopRec() {
@@ -131,9 +149,9 @@ function DiagnosticInner() {
     <Screen>
       <Hero
         glow="#FF2A2A"
-        badge={{ icon: Stethoscope, label: "Diagnostic" }}
-        title={<>Que se passe-t-il<br />avec ta voiture&nbsp;?</>}
-        subtitle="Sache ce qu'elle a — et le juste prix — avant d'aller au garage."
+        badge={{ icon: Stethoscope, label: fr ? "Diagnostic" : "Diagnosis" }}
+        title={fr ? <>Que se passe-t-il<br />avec ta voiture&nbsp;?</> : <>What&apos;s wrong<br />with your car?</>}
+        subtitle={fr ? "Sache ce qu'elle a — et le juste prix — avant d'aller au garage." : "Know what it is — and the fair price — before you go to the garage."}
       />
       <Sheet>
         {/* Vehicle identification (VIN / plate) */}
@@ -148,23 +166,23 @@ function DiagnosticInner() {
         {/* Vehicle (manual / editable) */}
         <Card className="mb-4 space-y-2 p-4">
           <div className="grid grid-cols-3 gap-2">
-            <input className={fieldClass} placeholder="Marque" value={make} onChange={(e) => setMake(e.target.value)} />
-            <input className={fieldClass} placeholder="Modèle" value={model} onChange={(e) => setModel(e.target.value)} />
-            <input className={fieldClass} placeholder="Année" inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value)} />
+            <input className={fieldClass} placeholder={fr ? "Marque" : "Make"} value={make} onChange={(e) => setMake(e.target.value)} />
+            <input className={fieldClass} placeholder={fr ? "Modèle" : "Model"} value={model} onChange={(e) => setModel(e.target.value)} />
+            <input className={fieldClass} placeholder={fr ? "Année" : "Year"} inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value)} />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <select className={fieldClass} value={region} onChange={(e) => setRegion(e.target.value as Region)}>
-              {(Object.keys(REGION_LABEL) as Region[]).map((k) => <option key={k} value={k}>{REGION_LABEL[k].fr}</option>)}
+              {(Object.keys(REGION_LABEL) as Region[]).map((k) => <option key={k} value={k}>{REGION_LABEL[k][locale]}</option>)}
             </select>
             <select className={fieldClass} value={garageType} onChange={(e) => setGarageType(e.target.value as GarageType)}>
-              {(Object.keys(GARAGE_LABEL) as GarageType[]).map((k) => <option key={k} value={k}>{GARAGE_LABEL[k].fr}</option>)}
+              {(Object.keys(GARAGE_LABEL) as GarageType[]).map((k) => <option key={k} value={k}>{GARAGE_LABEL[k][locale]}</option>)}
             </select>
           </div>
         </Card>
 
         {/* Mode tabs */}
         <div className="mb-4 grid grid-cols-3 gap-1 rounded-2xl bg-[#e4e7ee] p-1 text-sm font-bold">
-          {([["symptom", "📝 Symptôme"], ["audio", "🎙️ Bruit"], ["photo", "💡 Voyant"]] as [Mode, string][]).map(([m, label]) => (
+          {([["symptom", fr ? "📝 Symptôme" : "📝 Symptom"], ["audio", fr ? "🎙️ Bruit" : "🎙️ Noise"], ["photo", fr ? "💡 Voyant" : "💡 Warning light"]] as [Mode, string][]).map(([m, label]) => (
             <button key={m} onClick={() => { setMode(m); setResult(null); setError(null); }}
               className={"rounded-xl py-2.5 transition " + (mode === m ? "bg-white text-[#111827] shadow-[0_4px_12px_rgba(17,24,39,0.1)]" : "text-[#6B7280]")}>
               {label}
@@ -180,7 +198,7 @@ function DiagnosticInner() {
                 <button key={s.code} disabled={loading} onClick={() => send({ mode: "symptom", symptomCode: s.code })}
                   className="flex items-center gap-3 rounded-2xl border border-[#edeff3] bg-white p-3 text-left text-sm shadow-[0_2px_8px_rgba(17,24,39,0.04)] transition active:scale-[0.99] hover:border-[#dfe3ea] disabled:opacity-50">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#f3f5f9] text-xl">{s.emoji}</span>
-                  <span className="font-bold text-[#111827]">{s.label.fr}</span>
+                  <span className="font-bold text-[#111827]">{s.label[locale]}</span>
                 </button>
               ))}
             </div>
@@ -188,23 +206,23 @@ function DiagnosticInner() {
 
           {mode === "audio" && (
             <div className="space-y-2.5">
-              <p className="text-sm text-[#6B7280]">Enregistre le bruit (démarrage / ralenti), ou importe un fichier.</p>
+              <p className="text-sm text-[#6B7280]">{fr ? "Enregistre le bruit (démarrage / ralenti), ou importe un fichier." : "Record the noise (cold start / idle), or upload a file."}</p>
               <input ref={audioRef} type="file" accept="audio/*,video/*" hidden onChange={(e) => onFile(e, "audio")} />
               {recording ? (
-                <GradientButton tone="red" onClick={stopRec}><Square className="size-5" /> Arrêter l'enregistrement</GradientButton>
+                <GradientButton tone="red" onClick={stopRec}><Square className="size-5" /> {fr ? "Arrêter l'enregistrement" : "Stop recording"}</GradientButton>
               ) : (
-                <GradientButton tone="dark" onClick={startRec} disabled={loading}><Mic className="size-5" /> Enregistrer le bruit</GradientButton>
+                <GradientButton tone="dark" onClick={startRec} disabled={loading}><Mic className="size-5" /> {fr ? "Enregistrer le bruit" : "Record the noise"}</GradientButton>
               )}
-              <button onClick={() => audioRef.current?.click()} className="w-full py-2 text-sm font-semibold text-[#6B7280]">Importer un fichier audio</button>
+              <button onClick={() => audioRef.current?.click()} className="w-full py-2 text-sm font-semibold text-[#6B7280]">{fr ? "Importer un fichier audio" : "Upload an audio file"}</button>
             </div>
           )}
 
           {mode === "photo" && (
             <div className="space-y-2.5">
-              <p className="text-sm text-[#6B7280]">Prends en photo le voyant au tableau de bord (ou la zone concernée).</p>
+              <p className="text-sm text-[#6B7280]">{fr ? "Prends en photo le voyant au tableau de bord (ou la zone concernée)." : "Take a photo of the dashboard warning light (or the affected area)."}</p>
               <input ref={photoRef} type="file" accept="image/*" hidden onChange={(e) => onFile(e, "photo")} />
               <GradientButton tone="dark" onClick={() => photoRef.current?.click()} disabled={loading}>
-                <Camera className="size-5" /> Prendre / importer une photo
+                <Camera className="size-5" /> {fr ? "Prendre / importer une photo" : "Take / upload a photo"}
               </GradientButton>
             </div>
           )}
@@ -212,7 +230,7 @@ function DiagnosticInner() {
 
         {loading && (
           <div className="mt-5 flex items-center justify-center gap-2 text-[#6B7280]">
-            <Loader2 className="size-5 animate-spin" /> Analyse en cours…
+            <Loader2 className="size-5 animate-spin" /> {fr ? "Analyse en cours…" : "Analyzing…"}
           </div>
         )}
         {error && <p className="mt-4 text-center text-sm text-red-600">{error}</p>}
@@ -246,21 +264,21 @@ function DiagnosticInner() {
                         <Stethoscope className="size-5" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        {i === 0 && <p className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#9aa3af]">Cause la plus probable</p>}
+                        {i === 0 && <p className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#9aa3af]">{fr ? "Cause la plus probable" : "Most likely cause"}</p>}
                         <h3 className="font-extrabold text-[#111827]">{c.label}</h3>
                       </div>
                       <span className="shrink-0 rounded-full px-2.5 py-1 text-xs font-extrabold" style={{ background: scoreColor(diagnosisScore(c.severity, c.urgency)).soft, color: sev }}>
-                        {LIKELIHOOD[c.likelihood]}
+                        {LIKELIHOOD[locale][c.likelihood]}
                       </span>
                     </div>
-                    <p className={"mt-2.5 text-xs font-bold " + (URGENCY[c.urgency]?.c ?? "")}>{URGENCY[c.urgency]?.t}</p>
+                    <p className={"mt-2.5 text-xs font-bold " + (URGENCY[locale][c.urgency]?.c ?? "")}>{URGENCY[locale][c.urgency]?.t}</p>
                     <p className="mt-1 text-sm leading-relaxed text-[#6B7280]">{c.explanation}</p>
                     {c.estimate && (
                       <div className="mt-3 flex items-center justify-between rounded-2xl border border-[#edeff3] bg-gradient-to-b from-[#f8f9fb] to-[#f1f3f7] p-3.5">
                         <div>
-                          <p className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#9aa3af]">Prix juste estimé</p>
-                          <p className="text-xl font-extrabold text-[#111827]">{eur(c.estimate.total.low)} – {eur(c.estimate.total.high)}</p>
-                          <p className="text-[11px] text-[#9AA3AF]">MO {c.estimate.labor.hours} h × {eur(c.estimate.labor.rate)}/h · ⚠️ vigilance &gt; {eur(c.estimate.overchargeThreshold)}</p>
+                          <p className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#9aa3af]">{fr ? "Prix juste estimé" : "Fair price estimate"}</p>
+                          <p className="text-xl font-extrabold text-[#111827]">{money(c.estimate.total.low, locale)} – {money(c.estimate.total.high, locale)}</p>
+                          <p className="text-[11px] text-[#9AA3AF]">{fr ? "MO" : "Labor"} {c.estimate.labor.hours} h × {money(c.estimate.labor.rate, locale)}/h · ⚠️ {fr ? "vigilance" : "watch"} &gt; {money(c.estimate.overchargeThreshold, locale)}</p>
                         </div>
                         <span className="text-2xl">🔧</span>
                       </div>
@@ -279,7 +297,7 @@ function DiagnosticInner() {
 
               <GradientButton tone="dark" className="mt-2" style={{ backgroundImage: "linear-gradient(135deg,#2ee07f,#12a150)", boxShadow: "0 16px 34px rgba(18,161,80,.38)" }}
                 onClick={() => { setResult(null); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
-                ⟳ Diagnostiquer un autre problème
+                ⟳ {fr ? "Diagnostiquer un autre problème" : "Diagnose another problem"}
               </GradientButton>
 
               <p className="px-1 pt-1 text-center text-[11px] leading-relaxed text-[#9AA3AF]">{result.disclaimer}</p>

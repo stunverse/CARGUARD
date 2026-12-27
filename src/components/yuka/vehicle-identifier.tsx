@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Search, Loader2, Check, ScanLine, CreditCard } from "lucide-react";
 import { Card, fieldClass } from "@/components/yuka/kit";
+import { useI18n } from "@/components/i18n-provider";
 
 export interface ResolvedVehicle {
   make: string | null;
@@ -30,6 +31,8 @@ export function VehicleIdentifier({
   country?: string;
   className?: string;
 }) {
+  const { locale } = useI18n();
+  const fr = locale === "fr";
   const [mode, setMode] = useState<Mode>("vin");
   const [value, setValue] = useState("");
   const [loading, setLoading] = useState(false);
@@ -46,15 +49,15 @@ export function VehicleIdentifier({
       const res = await fetch("/api/vehicle/lookup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(mode === "vin" ? { vin: v } : { plate: v, country }),
+        body: JSON.stringify(mode === "vin" ? { vin: v, locale } : { plate: v, country, locale }),
       });
       const d = await res.json();
-      if (!res.ok) throw new Error(d.error ?? "Recherche impossible.");
+      if (!res.ok) throw new Error(d.error ?? (fr ? "Recherche impossible." : "Lookup failed."));
       const vehicle = d.vehicle as ResolvedVehicle;
       setResolved(vehicle);
       onResolved(vehicle);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Recherche impossible.");
+      setError(e instanceof Error ? e.message : fr ? "Recherche impossible." : "Lookup failed.");
     } finally {
       setLoading(false);
     }
@@ -68,7 +71,7 @@ export function VehicleIdentifier({
     <Card className={`p-4 ${className}`}>
       {/* Mode toggle */}
       <div className="mb-3 grid grid-cols-2 gap-1 rounded-2xl bg-[#e4e7ee] p-1 text-sm font-bold">
-        {([["vin", "VIN", ScanLine], ["plate", "Plaque", CreditCard]] as [Mode, string, typeof ScanLine][]).map(([m, t, Icon]) => (
+        {([["vin", "VIN", ScanLine], ["plate", fr ? "Plaque" : "Plate", CreditCard]] as [Mode, string, typeof ScanLine][]).map(([m, t, Icon]) => (
           <button
             key={m}
             type="button"
@@ -83,7 +86,7 @@ export function VehicleIdentifier({
       <div className="flex gap-2">
         <input
           className={fieldClass + " flex-1 uppercase placeholder:normal-case"}
-          placeholder={mode === "vin" ? "N° de châssis (VIN) — 17 car." : "Plaque d'immatriculation"}
+          placeholder={mode === "vin" ? (fr ? "N° de châssis (VIN) — 17 car." : "VIN — 17 characters") : (fr ? "Plaque d'immatriculation" : "License plate")}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && run()}
@@ -95,7 +98,7 @@ export function VehicleIdentifier({
           type="button"
           onClick={run}
           disabled={loading || !value.trim()}
-          aria-label="Rechercher le véhicule"
+          aria-label={fr ? "Rechercher le véhicule" : "Look up vehicle"}
           className="flex size-12 shrink-0 items-center justify-center rounded-xl text-white transition active:translate-y-px disabled:opacity-50"
           style={{ backgroundImage: "linear-gradient(135deg,#2b3450,#111827)", boxShadow: "0 8px 20px rgba(17,24,39,.3)" }}
         >
@@ -109,7 +112,7 @@ export function VehicleIdentifier({
             <Check className="size-4" />
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-extrabold text-[#0f7a3d]">{label || "Véhicule trouvé"}</p>
+            <p className="text-sm font-extrabold text-[#0f7a3d]">{label || (fr ? "Véhicule trouvé" : "Vehicle found")}</p>
             {(resolved.trim || resolved.fuelType) && (
               <p className="truncate text-xs text-[#2f8f57]">{[resolved.trim, resolved.fuelType].filter(Boolean).join(" · ")}</p>
             )}
@@ -118,8 +121,8 @@ export function VehicleIdentifier({
       ) : (
         <p className="mt-2 px-1 text-xs text-[#9aa3af]">
           {mode === "vin"
-            ? "On pré-remplit marque, modèle et année automatiquement."
-            : "Recherche par plaque (données officielles) — complète manuellement si indisponible."}
+            ? (fr ? "On pré-remplit marque, modèle et année automatiquement." : "We auto-fill make, model and year for you.")
+            : (fr ? "Recherche par plaque (données officielles) — complète manuellement si indisponible." : "Plate lookup (official data) — fill in manually if unavailable.")}
         </p>
       )}
 

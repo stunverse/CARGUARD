@@ -5,6 +5,7 @@ import { ReceiptText, Upload, Loader2, ShieldAlert, ShieldCheck } from "lucide-r
 import { REGION_LABEL, GARAGE_LABEL, type Region, type GarageType } from "@/lib/repair/constants";
 import { DailyToolGate } from "@/components/daily-tool-gate";
 import { Screen, Hero, Sheet, Card, GradientButton, fieldClass } from "@/components/yuka/kit";
+import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
 
 interface Line {
@@ -27,13 +28,25 @@ interface Analysis {
   disclaimer: string;
 }
 
-const eur = (n: number) =>
-  new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
+type Lang = "en" | "fr";
+const money = (n: number, locale: Lang) =>
+  new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", {
+    style: "currency",
+    currency: locale === "fr" ? "EUR" : "USD",
+    maximumFractionDigits: 0,
+  }).format(n);
 
-const VERDICT: Record<string, { t: string; color: string; icon: "ok" | "warn" }> = {
-  fair: { t: "Devis correct", color: "#17c964", icon: "ok" },
-  overpriced: { t: "Devis surévalué", color: "#ff9f1a", icon: "warn" },
-  abusive: { t: "Devis abusif", color: "#e5114e", icon: "warn" },
+const VERDICT: Record<Lang, Record<string, { t: string; color: string; icon: "ok" | "warn" }>> = {
+  fr: {
+    fair: { t: "Devis correct", color: "#17c964", icon: "ok" },
+    overpriced: { t: "Devis surévalué", color: "#ff9f1a", icon: "warn" },
+    abusive: { t: "Devis abusif", color: "#e5114e", icon: "warn" },
+  },
+  en: {
+    fair: { t: "Fair quote", color: "#17c964", icon: "ok" },
+    overpriced: { t: "Overpriced quote", color: "#ff9f1a", icon: "warn" },
+    abusive: { t: "Abusive quote", color: "#e5114e", icon: "warn" },
+  },
 };
 const LINE_COLOR: Record<string, string> = { ok: "text-[#111827]", eleve: "text-amber-600", abusif: "text-[#e5114e]" };
 const LINE_DOT: Record<string, string> = { ok: "#17c964", eleve: "#ff9f1a", abusif: "#e5114e" };
@@ -55,6 +68,8 @@ export default function DevisPage() {
 }
 
 function DevisInner() {
+  const { locale } = useI18n();
+  const fr = locale === "fr";
   const [make, setMake] = useState("Renault");
   const [model, setModel] = useState("Clio");
   const [year, setYear] = useState("2016");
@@ -78,29 +93,29 @@ function DevisInner() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           base64: await fileToB64(f), mimeType: f.type || "image/jpeg",
-          make, model, year: year || null, region, garageType, locale: "fr",
+          make, model, year: year || null, region, garageType, locale,
         }),
       });
       const d = await res.json();
-      if (!res.ok) throw new Error(d.error ?? "Erreur.");
+      if (!res.ok) throw new Error(d.error ?? (fr ? "Erreur." : "Error."));
       setAnalysis(d.analysis);
     } catch (e2) {
-      setError(e2 instanceof Error ? e2.message : "Erreur.");
+      setError(e2 instanceof Error ? e2.message : fr ? "Erreur." : "Error.");
     } finally {
       setLoading(false);
     }
   }
 
-  const v = analysis ? VERDICT[analysis.verdict] : null;
+  const v = analysis ? VERDICT[locale][analysis.verdict] : null;
   const overcharge = analysis ? Math.max(0, analysis.totalQuoted - analysis.totalFairHigh) : 0;
 
   return (
     <Screen>
       <Hero
         glow="#ff9f1a"
-        badge={{ icon: ReceiptText, label: "Vérificateur de devis" }}
-        title={<>On te surfacture&nbsp;?</>}
-        subtitle="Photographie le devis du garage — l'IA le décortique ligne par ligne."
+        badge={{ icon: ReceiptText, label: fr ? "Vérificateur de devis" : "Quote checker" }}
+        title={fr ? <>On te surfacture&nbsp;?</> : <>Being overcharged?</>}
+        subtitle={fr ? "Photographie le devis du garage — l'IA le décortique ligne par ligne." : "Snap the garage quote — AI breaks it down line by line."}
       />
       <Sheet>
         <VehicleIdentifier
@@ -113,16 +128,16 @@ function DevisInner() {
         />
         <Card className="mb-4 space-y-2 p-4">
           <div className="grid grid-cols-3 gap-2">
-            <input className={fieldClass} placeholder="Marque" value={make} onChange={(e) => setMake(e.target.value)} />
-            <input className={fieldClass} placeholder="Modèle" value={model} onChange={(e) => setModel(e.target.value)} />
-            <input className={fieldClass} placeholder="Année" inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value)} />
+            <input className={fieldClass} placeholder={fr ? "Marque" : "Make"} value={make} onChange={(e) => setMake(e.target.value)} />
+            <input className={fieldClass} placeholder={fr ? "Modèle" : "Model"} value={model} onChange={(e) => setModel(e.target.value)} />
+            <input className={fieldClass} placeholder={fr ? "Année" : "Year"} inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value)} />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <select className={fieldClass} value={region} onChange={(e) => setRegion(e.target.value as Region)}>
-              {(Object.keys(REGION_LABEL) as Region[]).map((k) => <option key={k} value={k}>{REGION_LABEL[k].fr}</option>)}
+              {(Object.keys(REGION_LABEL) as Region[]).map((k) => <option key={k} value={k}>{REGION_LABEL[k][locale]}</option>)}
             </select>
             <select className={fieldClass} value={garageType} onChange={(e) => setGarageType(e.target.value as GarageType)}>
-              {(Object.keys(GARAGE_LABEL) as GarageType[]).map((k) => <option key={k} value={k}>{GARAGE_LABEL[k].fr}</option>)}
+              {(Object.keys(GARAGE_LABEL) as GarageType[]).map((k) => <option key={k} value={k}>{GARAGE_LABEL[k][locale]}</option>)}
             </select>
           </div>
         </Card>
@@ -130,7 +145,7 @@ function DevisInner() {
         <input ref={ref} type="file" accept="image/*,application/pdf" hidden onChange={onFile} />
         <GradientButton tone="red" onClick={() => ref.current?.click()} disabled={loading}>
           {loading ? <Loader2 className="size-5 animate-spin" /> : <Upload className="size-5" />}
-          {loading ? "Analyse du devis…" : "Analyser mon devis (photo / PDF)"}
+          {loading ? (fr ? "Analyse du devis…" : "Analyzing quote…") : (fr ? "Analyser mon devis (photo / PDF)" : "Analyze my quote (photo / PDF)")}
         </GradientButton>
         {error && <p className="mt-4 text-center text-sm text-red-600">{error}</p>}
 
@@ -148,17 +163,17 @@ function DevisInner() {
               <p className="mx-auto mt-1 max-w-xs text-sm text-[#c3c9d6]">{analysis.summary}</p>
               <div className="mt-4 flex items-stretch gap-2 text-left">
                 <div className="flex-1 rounded-2xl bg-white/5 p-3">
-                  <p className="text-[10px] font-extrabold uppercase tracking-wide text-[#9aa3c0]">Devis</p>
-                  <p className="font-display text-lg font-extrabold text-white">{eur(analysis.totalQuoted)}</p>
+                  <p className="text-[10px] font-extrabold uppercase tracking-wide text-[#9aa3c0]">{fr ? "Devis" : "Quoted"}</p>
+                  <p className="font-display text-lg font-extrabold text-white">{money(analysis.totalQuoted, locale)}</p>
                 </div>
                 <div className="flex-1 rounded-2xl bg-white/5 p-3">
-                  <p className="text-[10px] font-extrabold uppercase tracking-wide text-[#9aa3c0]">Prix juste</p>
-                  <p className="font-display text-lg font-extrabold text-white">{eur(analysis.totalFairLow)}–{eur(analysis.totalFairHigh)}</p>
+                  <p className="text-[10px] font-extrabold uppercase tracking-wide text-[#9aa3c0]">{fr ? "Prix juste" : "Fair price"}</p>
+                  <p className="font-display text-lg font-extrabold text-white">{money(analysis.totalFairLow, locale)}–{money(analysis.totalFairHigh, locale)}</p>
                 </div>
               </div>
               {overcharge > 0 && (
                 <p className="mt-3 inline-block rounded-full px-4 py-1.5 text-sm font-extrabold" style={{ background: `${v.color}26`, color: v.color }}>
-                  ≈ {eur(overcharge)} au-dessus du prix juste
+                  ≈ {money(overcharge, locale)} {fr ? "au-dessus du prix juste" : "above the fair price"}
                 </p>
               )}
             </div>
@@ -171,11 +186,11 @@ function DevisInner() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className={"text-sm font-bold " + LINE_COLOR[it.verdict]}>{it.label}</span>
-                      <span className={"shrink-0 text-sm font-extrabold " + LINE_COLOR[it.verdict]}>{eur(it.quoted)}</span>
+                      <span className={"shrink-0 text-sm font-extrabold " + LINE_COLOR[it.verdict]}>{money(it.quoted, locale)}</span>
                     </div>
                     {(it.fairLow != null || it.comment) && (
                       <p className="mt-0.5 text-xs text-[#6B7280]">
-                        {it.fairLow != null && <>Juste : {eur(it.fairLow)}–{eur(it.fairHigh ?? it.fairLow)}. </>}
+                        {it.fairLow != null && <>{fr ? "Juste" : "Fair"} : {money(it.fairLow, locale)}–{money(it.fairHigh ?? it.fairLow, locale)}. </>}
                         {it.comment}
                       </p>
                     )}
@@ -186,7 +201,7 @@ function DevisInner() {
 
             {analysis.toContest.length > 0 && (
               <Card className="p-4">
-                <p className="mb-2 font-extrabold text-[#111827]">À contester / négocier</p>
+                <p className="mb-2 font-extrabold text-[#111827]">{fr ? "À contester / négocier" : "Worth contesting / negotiating"}</p>
                 <ul className="space-y-1.5 text-sm text-[#374151]">
                   {analysis.toContest.map((t, i) => (
                     <li key={i} className="flex gap-2"><span className="text-[#e5114e]">•</span>{t}</li>

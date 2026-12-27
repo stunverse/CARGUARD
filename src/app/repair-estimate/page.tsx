@@ -17,6 +17,7 @@ import {
 } from "@/lib/repair/constants";
 import { DailyToolGate } from "@/components/daily-tool-gate";
 import { Screen, Hero, Sheet, Card, IconChip, GradientButton, fieldClass } from "@/components/yuka/kit";
+import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
 import { PartsFinder } from "@/components/yuka/parts-finder";
 import { termsForOperation } from "@/lib/parts/retailers";
@@ -35,8 +36,13 @@ interface Estimate {
   source: "catalog" | "ai";
 }
 
-const eur = (n: number) =>
-  new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
+type Lang = "en" | "fr";
+const money = (n: number, locale: Lang) =>
+  new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", {
+    style: "currency",
+    currency: locale === "fr" ? "EUR" : "USD",
+    maximumFractionDigits: 0,
+  }).format(n);
 
 export default function RepairEstimatePage() {
   return (
@@ -47,6 +53,8 @@ export default function RepairEstimatePage() {
 }
 
 function RepairEstimateInner() {
+  const { locale } = useI18n();
+  const fr = locale === "fr";
   const [make, setMake] = useState("Renault");
   const [model, setModel] = useState("Clio");
   const [year, setYear] = useState("2016");
@@ -79,14 +87,14 @@ function RepairEstimateInner() {
           make, model, year: year || null,
           operationCode: problemText.trim() ? undefined : operationCode,
           problemText: problemText.trim() || undefined,
-          region, garageType, locale: "fr",
+          region, garageType, locale,
         }),
       });
       const d = await res.json();
-      if (!res.ok) throw new Error(d.error ?? "Erreur d'estimation.");
+      if (!res.ok) throw new Error(d.error ?? (fr ? "Erreur d'estimation." : "Estimate error."));
       setEst(d.estimate);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur.");
+      setError(e instanceof Error ? e.message : fr ? "Erreur." : "Error.");
     } finally {
       setLoading(false);
     }
@@ -96,9 +104,9 @@ function RepairEstimateInner() {
     <Screen>
       <Hero
         glow="#5b8cff"
-        badge={{ icon: Wrench, label: "Prix réparation" }}
-        title={<>Combien doit coûter<br />ta réparation&nbsp;?</>}
-        subtitle="Pièce + main-d'œuvre pour ton modèle exact — pour ne jamais te faire arnaquer."
+        badge={{ icon: Wrench, label: fr ? "Prix réparation" : "Repair price" }}
+        title={fr ? <>Combien doit coûter<br />ta réparation&nbsp;?</> : <>What should your<br />repair really cost?</>}
+        subtitle={fr ? "Pièce + main-d'œuvre pour ton modèle exact — pour ne jamais te faire arnaquer." : "Parts + labor for your exact model — so you never get ripped off."}
       />
       <Sheet>
         <VehicleIdentifier
@@ -112,18 +120,18 @@ function RepairEstimateInner() {
         {/* Form */}
         <Card className="space-y-3 p-4">
           <div className="grid grid-cols-3 gap-2">
-            <input className={fieldClass} placeholder="Marque" value={make} onChange={(e) => setMake(e.target.value)} />
-            <input className={fieldClass} placeholder="Modèle" value={model} onChange={(e) => setModel(e.target.value)} />
-            <input className={fieldClass} placeholder="Année" inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value)} />
+            <input className={fieldClass} placeholder={fr ? "Marque" : "Make"} value={make} onChange={(e) => setMake(e.target.value)} />
+            <input className={fieldClass} placeholder={fr ? "Modèle" : "Model"} value={model} onChange={(e) => setModel(e.target.value)} />
+            <input className={fieldClass} placeholder={fr ? "Année" : "Year"} inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value)} />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#6B7280]">Réparation</label>
+            <label className="mb-1 block text-xs font-semibold text-[#6B7280]">{fr ? "Réparation" : "Repair"}</label>
             <select className={fieldClass} value={operationCode} onChange={(e) => setOperationCode(e.target.value)} disabled={!!problemText.trim()}>
               {grouped.map(([cat, ops]) => (
-                <optgroup key={cat} label={REPAIR_CATEGORY_LABEL[cat].fr}>
+                <optgroup key={cat} label={REPAIR_CATEGORY_LABEL[cat][locale]}>
                   {ops.map((o) => (
-                    <option key={o.code} value={o.code}>{o.label.fr}</option>
+                    <option key={o.code} value={o.code}>{o.label[locale]}</option>
                   ))}
                 </optgroup>
               ))}
@@ -131,26 +139,26 @@ function RepairEstimateInner() {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#6B7280]">… ou décris un autre problème (IA)</label>
-            <input className={fieldClass} placeholder="ex. « ma voiture chauffe et fume blanc »" value={problemText} onChange={(e) => setProblemText(e.target.value)} />
+            <label className="mb-1 block text-xs font-semibold text-[#6B7280]">{fr ? "… ou décris un autre problème (IA)" : "… or describe another problem (AI)"}</label>
+            <input className={fieldClass} placeholder={fr ? "ex. « ma voiture chauffe et fume blanc »" : 'e.g. "my car overheats and blows white smoke"'} value={problemText} onChange={(e) => setProblemText(e.target.value)} />
           </div>
 
           <div className="grid grid-cols-2 gap-2">
             <select className={fieldClass} value={region} onChange={(e) => setRegion(e.target.value as Region)}>
               {(Object.keys(REGION_LABEL) as Region[]).map((k) => (
-                <option key={k} value={k}>{REGION_LABEL[k].fr}</option>
+                <option key={k} value={k}>{REGION_LABEL[k][locale]}</option>
               ))}
             </select>
             <select className={fieldClass} value={garageType} onChange={(e) => setGarageType(e.target.value as GarageType)}>
               {(Object.keys(GARAGE_LABEL) as GarageType[]).map((k) => (
-                <option key={k} value={k}>{GARAGE_LABEL[k].fr}</option>
+                <option key={k} value={k}>{GARAGE_LABEL[k][locale]}</option>
               ))}
             </select>
           </div>
 
           <GradientButton tone="red" onClick={run} disabled={loading}>
             {loading ? <Loader2 className="size-5 animate-spin" /> : <Wrench className="size-5" />}
-            {loading ? "Calcul…" : "Estimer le prix"}
+            {loading ? (fr ? "Calcul…" : "Calculating…") : (fr ? "Estimer le prix" : "Estimate the price")}
           </GradientButton>
           {error && <p className="text-center text-sm text-red-600">{error}</p>}
         </Card>
@@ -163,26 +171,26 @@ function RepairEstimateInner() {
               <div className="min-w-0">
                 <p className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#9aa3af]">{est.categoryLabel}</p>
                 <h2 className="truncate text-lg font-extrabold text-[#111827]">{est.operation}</h2>
-                <p className="truncate text-xs text-[#6B7280]">{est.vehicleLabel} · {VEHICLE_CLASS_LABEL[est.vehicleClass].fr}{est.source === "ai" ? " · estimé par IA" : ""}</p>
+                <p className="truncate text-xs text-[#6B7280]">{est.vehicleLabel} · {VEHICLE_CLASS_LABEL[est.vehicleClass][locale]}{est.source === "ai" ? (fr ? " · estimé par IA" : " · AI estimate") : ""}</p>
               </div>
             </div>
 
             <div className="px-4 pb-4">
               <div className="rounded-2xl border border-[#edeff3] bg-gradient-to-b from-[#f8f9fb] to-[#f1f3f7] p-4 text-center">
-                <p className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#9aa3af]">Prix juste estimé</p>
-                <p className="mt-1 text-[32px] font-extrabold leading-none text-[#111827]">{eur(est.total.low)} – {eur(est.total.high)}</p>
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#9aa3af]">{fr ? "Prix juste estimé" : "Fair price estimate"}</p>
+                <p className="mt-1 text-[32px] font-extrabold leading-none text-[#111827]">{money(est.total.low, locale)} – {money(est.total.high, locale)}</p>
               </div>
 
               <dl className="mt-4 space-y-2.5 text-sm">
-                <Row label="Pièce (adaptable)" value={`${eur(est.part.aftermarket[0])} – ${eur(est.part.aftermarket[1])}`} />
-                <Row label="Pièce (origine)" value={`${eur(est.part.oem[0])} – ${eur(est.part.oem[1])}`} muted />
-                <Row label="Main-d'œuvre" value={`${est.labor.hours} h × ${eur(est.labor.rate)}/h = ${eur(est.labor.cost)}`} />
+                <Row label={fr ? "Pièce (adaptable)" : "Part (aftermarket)"} value={`${money(est.part.aftermarket[0], locale)} – ${money(est.part.aftermarket[1], locale)}`} />
+                <Row label={fr ? "Pièce (origine)" : "Part (OEM)"} value={`${money(est.part.oem[0], locale)} – ${money(est.part.oem[1], locale)}`} muted />
+                <Row label={fr ? "Main-d'œuvre" : "Labor"} value={`${est.labor.hours} h × ${money(est.labor.rate, locale)}/h = ${money(est.labor.cost, locale)}`} />
               </dl>
 
               <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-amber-300/50 bg-gradient-to-br from-amber-50 to-[#fff8ec] p-3.5">
                 <ShieldAlert className="mt-0.5 size-5 shrink-0 text-amber-500" />
                 <p className="text-sm text-amber-900">
-                  Au-dessus de <strong>{eur(est.overchargeThreshold)}</strong>, demande un devis détaillé et compare — c'est le seuil de vigilance.
+                  {fr ? <>Au-dessus de <strong>{money(est.overchargeThreshold, locale)}</strong>, demande un devis détaillé et compare — c&apos;est le seuil de vigilance.</> : <>Above <strong>{money(est.overchargeThreshold, locale)}</strong>, ask for an itemized quote and compare — that&apos;s the watch threshold.</>}
                 </p>
               </div>
 

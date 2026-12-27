@@ -7,25 +7,41 @@ export const runtime = "nodejs";
 export const maxDuration = 20;
 
 // Normalize the shared lookup result into the shape the VehicleIdentifier
-// component consumes, mapping the fuel enum to the app's French values.
-const FUEL_FR: Record<string, string> = {
-  gasoline: "essence",
-  diesel: "diesel",
-  electric: "electrique",
-  hybrid: "hybride",
-  lpg: "gpl",
+// component consumes, mapping the fuel enum to the app's localized values.
+const FUEL: Record<"en" | "fr", Record<string, string>> = {
+  fr: { gasoline: "essence", diesel: "diesel", electric: "electrique", hybrid: "hybride", lpg: "gpl" },
+  en: { gasoline: "gasoline", diesel: "diesel", electric: "electric", hybrid: "hybrid", lpg: "lpg" },
 };
-function toVehicle(d: VehicleLookupResult, plate?: string) {
+function toVehicle(d: VehicleLookupResult, locale: "en" | "fr", plate?: string) {
   return {
     make: d.make ?? null,
     model: d.model ?? null,
     year: d.year ?? null,
-    fuelType: d.fuel_type ? FUEL_FR[d.fuel_type] ?? d.fuel_type : null,
+    fuelType: d.fuel_type ? FUEL[locale][d.fuel_type] ?? d.fuel_type : null,
     trim: d.trim ?? null,
     vin: d.vin ?? null,
     plate: plate ?? null,
   };
 }
+
+const MSG = {
+  fr: {
+    auth: "Connecte-toi pour continuer.",
+    sub: "Abonnement requis.",
+    bad: "Requête invalide.",
+    notFound: "Véhicule introuvable.",
+    plateOff: "La recherche par plaque n'est pas encore activée. Utilise le VIN ou la saisie manuelle.",
+    missing: "Fournis un VIN ou une plaque.",
+  },
+  en: {
+    auth: "Sign in to continue.",
+    sub: "Subscription required.",
+    bad: "Invalid request.",
+    notFound: "Vehicle not found.",
+    plateOff: "Plate lookup isn't enabled yet. Use the VIN or enter the details manually.",
+    missing: "Provide a VIN or a plate.",
+  },
+};
 
 // POST /api/vehicle/lookup { vin?, plate?, country? }
 // Daily-tool vehicle auto-fill. VIN decode is free (NHTSA); plate lookup uses
@@ -33,18 +49,21 @@ function toVehicle(d: VehicleLookupResult, plate?: string) {
 export async function POST(req: Request) {
   // Respect the subscription gate (no-op until enforcement is turned on).
   const gate = await gateDailyTool(await createClient());
-  if (gate.blocked) {
-    return NextResponse.json(
-      { error: gate.code === "auth_required" ? "Connecte-toi pour continuer." : "Abonnement requis.", code: gate.code },
-      { status: gate.status },
-    );
-  }
 
-  let body: { vin?: string; plate?: string; country?: string };
+  let body: { vin?: string; plate?: string; country?: string; locale?: string } = {};
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: "Requête invalide.", code: "bad_request" }, { status: 400 });
+    // fall through with empty body (handled below)
+  }
+  const locale: "en" | "fr" = body.locale === "fr" ? "fr" : "en";
+  const m = MSG[locale];
+
+  if (gate.blocked) {
+    return NextResponse.json(
+      { error: gate.code === "auth_required" ? m.auth : m.sub, code: gate.code },
+      { status: gate.status },
+    );
   }
 
   const vin = body.vin?.trim();
@@ -53,24 +72,24 @@ export async function POST(req: Request) {
   if (vin) {
     const r = await decodeVin(vin);
     if (!r.ok || !r.data) {
-      return NextResponse.json({ error: r.message ?? "Véhicule introuvable.", code: "vin_not_found" }, { status: 404 });
+      return NextResponse.json({ error: r.message ?? m.notFound, code: "vin_not_found" }, { status: 404 });
     }
-    return NextResponse.json({ vehicle: toVehicle(r.data) });
+    return NextResponse.json({ vehicle: toVehicle(r.data, locale) });
   }
 
   if (plate) {
     const r = await lookupPlate(plate, body.country || "US");
     if (!r.configured) {
       return NextResponse.json(
-        { error: r.message ?? "La recherche par plaque n'est pas encore activée. Utilise le VIN ou la saisie manuelle.", code: "plate_not_configured" },
+        { error: r.message ?? m.plateOff, code: "plate_not_configured" },
         { status: 501 },
       );
     }
     if (!r.ok || !r.data) {
-      return NextResponse.json({ error: r.message ?? "Véhicule introuvable.", code: "plate_not_found" }, { status: 404 });
+      return NextResponse.json({ error: r.message ?? m.notFound, code: "plate_not_found" }, { status: 404 });
     }
-    return NextResponse.json({ vehicle: toVehicle(r.data, plate.replace(/\s/g, "").toUpperCase()) });
+    return NextResponse.json({ vehicle: toVehicle(r.data, locale, plate.replace(/\s/g, "").toUpperCase()) });
   }
 
-  return NextResponse.json({ error: "Fournis un VIN ou une plaque.", code: "missing_input" }, { status: 400 });
+  return NextResponse.json({ error: m.missing, code: "missing_input" }, { status: 400 });
 }
