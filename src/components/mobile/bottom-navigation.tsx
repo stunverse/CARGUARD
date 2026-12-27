@@ -8,6 +8,7 @@ import {
   Car,
   CreditCard,
   FileText,
+  Gauge,
   LifeBuoy,
   MoreHorizontal,
   Settings as SettingsIcon,
@@ -19,12 +20,13 @@ import { useI18n } from "@/components/i18n-provider";
 // Primary tabs shown in the bottom bar (besides the center camera button).
 const ITEMS = [
   { href: "/dashboard", key: "nav.home", icon: ShieldCheck, match: (p: string) => p === "/dashboard" },
-  { href: "/inspections", key: "nav.inspections", icon: Car, match: (p: string) => p === "/inspections" || (p.startsWith("/inspections/") && !p.endsWith("/new")) },
+  { href: "/garage", key: "nav.garage", icon: Gauge, match: (p: string) => p.startsWith("/garage") },
   { href: "/reports", key: "nav.reports", icon: FileText, match: (p: string) => p.startsWith("/reports") },
 ];
 
 // Secondary destinations grouped under the "More" tab (no room in the bar).
 const MORE_ITEMS = [
+  { href: "/inspections", key: "nav.inspections", icon: Car, match: (p: string) => p === "/inspections" || (p.startsWith("/inspections/") && !p.endsWith("/new")) },
   { href: "/settings", key: "page.settings", icon: SettingsIcon, match: (p: string) => p.startsWith("/settings") },
   { href: "/billing", key: "nav.billing", icon: CreditCard, match: (p: string) => p.startsWith("/billing") },
   { href: "/support", key: "page.support", icon: LifeBuoy, match: (p: string) => p.startsWith("/support") },

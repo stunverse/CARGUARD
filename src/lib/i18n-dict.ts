@@ -11,6 +11,7 @@ export const dict: Record<Locale, Record<string, string>> = {
   en: {
     // nav
     "nav.home": "Home",
+    "nav.garage": "My vehicle",
     "nav.inspections": "Inspections",
     "nav.reports": "Reports",
     "nav.profile": "Profile",
@@ -752,6 +753,7 @@ export const dict: Record<Locale, Record<string, string>> = {
   fr: {
     // nav
     "nav.home": "Accueil",
+    "nav.garage": "Mon véhicule",
     "nav.inspections": "Inspections",
     "nav.reports": "Rapports",
     "nav.profile": "Profil",

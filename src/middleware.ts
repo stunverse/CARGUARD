@@ -7,6 +7,7 @@ type CookieToSet = { name: string; value: string; options?: CookieOptions };
 // URL-based locale (/en, /fr) for the public marketing/content pages.
 const PROTECTED_PREFIXES = [
   "/dashboard",
+  "/garage",
   "/inspections",
   "/billing",
   "/settings",

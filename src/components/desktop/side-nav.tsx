@@ -6,6 +6,7 @@ import {
   Car,
   CreditCard,
   FileText,
+  Gauge,
   LayoutDashboard,
   LifeBuoy,
   LogOut,
@@ -23,6 +24,7 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 // secondary destinations that don't fit a bottom bar.
 const ITEMS = [
   { href: "/dashboard", key: "nav.home", icon: LayoutDashboard, exact: true },
+  { href: "/garage", key: "nav.garage", icon: Gauge, exact: false },
   { href: "/inspections", key: "nav.inspections", icon: Car, exact: false },
   { href: "/reports", key: "nav.reports", icon: FileText, exact: false },
   { href: "/billing", key: "nav.billing", icon: CreditCard, exact: false },
