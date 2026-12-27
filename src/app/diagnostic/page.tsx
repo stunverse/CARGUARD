@@ -1,10 +1,12 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Stethoscope, Mic, Camera, Square, Loader2, ClipboardList } from "lucide-react";
+import { Stethoscope, Mic, Camera, Square, Loader2 } from "lucide-react";
 import { SYMPTOMS } from "@/lib/diagnosis/symptoms";
 import { REGION_LABEL, GARAGE_LABEL, type Region, type GarageType } from "@/lib/repair/constants";
 import { DailyToolGate } from "@/components/daily-tool-gate";
+import { ScoreGauge } from "@/components/yuka/score-gauge";
+import { diagnosisScore, scoreColor, severityColor } from "@/lib/ui/score";
 
 type Mode = "symptom" | "audio" | "photo";
 
@@ -208,39 +210,57 @@ function DiagnosticInner() {
         )}
         {error && <p className="mt-4 text-center text-sm text-red-600">{error}</p>}
 
-        {/* Result */}
-        {result && (
-          <div className="mt-5 space-y-3">
-            <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
-              <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#E50914]">
-                <ClipboardList className="size-4" /> Pré-diagnostic
+        {/* Result — Yuka style */}
+        {result && (() => {
+          const top = result.causes[0];
+          const sc = top ? diagnosisScore(top.severity, top.urgency) : 70;
+          const col = scoreColor(sc);
+          const veh = [make, model, year].filter(Boolean).join(" ");
+          return (
+            <div className="mt-6 space-y-3">
+              {/* Score gauge */}
+              <div className="rounded-3xl border border-[#E5E7EB] bg-white p-5">
+                <ScoreGauge score={sc} label={col.label} sublabel={veh || undefined} />
               </div>
-              <p className="text-sm text-[#374151]">{result.summary}</p>
-            </div>
 
-            {result.causes.map((c, i) => (
-              <div key={i} className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-extrabold text-[#111827]">{c.label}</h3>
-                  <span className="rounded-full bg-[#F2F3F5] px-2 py-0.5 text-xs font-semibold text-[#6B7280]">{LIKELIHOOD[c.likelihood]}</span>
-                </div>
-                <p className={"mt-0.5 text-xs font-semibold " + (URGENCY[c.urgency]?.c ?? "")}>{URGENCY[c.urgency]?.t}</p>
-                <p className="mt-1 text-sm text-[#6B7280]">{c.explanation}</p>
-                {c.estimate && (
-                  <div className="mt-3 rounded-xl bg-[#F7F8FA] p-3">
-                    <p className="text-xs text-[#6B7280]">Prix juste estimé pour cette réparation</p>
-                    <p className="text-lg font-extrabold text-[#111827]">{eur(c.estimate.total.low)} – {eur(c.estimate.total.high)}</p>
-                    <p className="text-xs text-[#9AA3AF]">
-                      Pièce {eur(c.estimate.part.aftermarket[0])}–{eur(c.estimate.part.aftermarket[1])} · Main-d'œuvre {c.estimate.labor.hours} h × {eur(c.estimate.labor.rate)}/h · ⚠️ vigilance &gt; {eur(c.estimate.overchargeThreshold)}
-                    </p>
+              {/* Causes */}
+              {result.causes.map((c, i) => (
+                <div key={i} className="rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-[0_6px_20px_rgba(0,0,0,0.05)]">
+                  <div className="flex items-center gap-3">
+                    <span className="size-3 shrink-0 rounded-full" style={{ background: severityColor(c.severity) }} />
+                    <div className="min-w-0 flex-1">
+                      {i === 0 && <p className="text-[11px] font-bold uppercase tracking-wide text-[#8a909a]">Cause la plus probable</p>}
+                      <h3 className="font-extrabold text-[#111827]">{c.label}</h3>
+                    </div>
+                    <span className="shrink-0 rounded-full px-2.5 py-1 text-xs font-bold" style={{ background: scoreColor(diagnosisScore(c.severity, c.urgency)).soft, color: severityColor(c.severity) }}>
+                      {LIKELIHOOD[c.likelihood]}
+                    </span>
                   </div>
-                )}
-              </div>
-            ))}
+                  <p className={"ml-6 mt-1 text-xs font-semibold " + (URGENCY[c.urgency]?.c ?? "")}>{URGENCY[c.urgency]?.t}</p>
+                  <p className="ml-6 mt-1 text-sm text-[#6B7280]">{c.explanation}</p>
+                  {c.estimate && (
+                    <div className="ml-6 mt-3 flex items-center justify-between rounded-xl bg-[#F6F7F9] p-3">
+                      <div>
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#8a909a]">Prix juste estimé</p>
+                        <p className="text-xl font-extrabold text-[#111827]">{eur(c.estimate.total.low)} – {eur(c.estimate.total.high)}</p>
+                        <p className="text-[11px] text-[#9AA3AF]">MO {c.estimate.labor.hours} h × {eur(c.estimate.labor.rate)}/h · ⚠️ vigilance &gt; {eur(c.estimate.overchargeThreshold)}</p>
+                      </div>
+                      <span className="text-2xl">🔧</span>
+                    </div>
+                  )}
+                </div>
+              ))}
 
-            <p className="px-1 text-[11px] leading-relaxed text-[#9AA3AF]">{result.disclaimer}</p>
-          </div>
-        )}
+              <button onClick={() => { setResult(null); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                className="mx-auto mt-2 flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-extrabold text-white shadow-[0_12px_30px_rgba(18,161,80,.35)]"
+                style={{ backgroundImage: "linear-gradient(90deg,#17c964,#12a150)" }}>
+                ⟳ Diagnostiquer un autre problème
+              </button>
+
+              <p className="px-1 pt-1 text-center text-[11px] leading-relaxed text-[#9AA3AF]">{result.disclaimer}</p>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );
