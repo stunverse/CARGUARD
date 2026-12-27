@@ -43,3 +43,7 @@ next-env.d.ts
 /android/.gradle
 /android/app/src/main/assets/public
 .DS_Store
+
+# Eval media (keep real recordings/photos out of the repo)
+evals/media/*
+!evals/media/.gitkeep

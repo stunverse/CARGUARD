@@ -1,0 +1,44 @@
+[
+  {
+    "id": "overheat-top-thermostat-fr",
+    "type": "symptom",
+    "symptomCode": "overheat",
+    "input": { "make": "Renault", "model": "Clio", "year": 2016, "locale": "fr" },
+    "expect": { "topCauseIncludes": "Thermostat", "urgency": "soon", "minCauses": 3 }
+  },
+  {
+    "id": "overheat-top-thermostat-en",
+    "type": "symptom",
+    "symptomCode": "overheat",
+    "input": { "make": "Renault", "model": "Clio", "year": 2016, "locale": "en" },
+    "expect": { "topCauseIncludes": "thermostat", "urgency": "soon" }
+  },
+  {
+    "id": "white-smoke-head-gasket-stop",
+    "type": "symptom",
+    "symptomCode": "smoke_white",
+    "input": { "make": "Peugeot", "model": "308", "year": 2014, "locale": "fr" },
+    "expect": { "topCauseIncludes": "culasse", "urgency": "stop" }
+  },
+  {
+    "id": "brake-noise-worn-pads",
+    "type": "symptom",
+    "symptomCode": "brake_noise",
+    "input": { "make": "Volkswagen", "model": "Golf", "year": 2015, "locale": "fr" },
+    "expect": { "topCauseIncludes": "Plaquettes", "urgency": "soon" }
+  },
+  {
+    "id": "battery-light-alternator",
+    "type": "symptom",
+    "symptomCode": "battery_light",
+    "input": { "make": "Ford", "model": "Focus", "year": 2013, "locale": "fr" },
+    "expect": { "topCauseIncludes": "Alternateur", "urgency": "soon" }
+  },
+  {
+    "id": "power-loss-turbo",
+    "type": "symptom",
+    "symptomCode": "power_loss",
+    "input": { "make": "BMW", "model": "320d", "year": 2012, "locale": "fr" },
+    "expect": { "topCauseIncludes": "Turbo", "urgency": "soon" }
+  }
+]

@@ -77,9 +77,23 @@ export async function extractAudioFeatures(bytes: ArrayBuffer): Promise<AudioFea
     ctx = new Ctx();
     // decodeAudioData consumes the buffer; pass a copy.
     const buf = await ctx.decodeAudioData(bytes.slice(0));
-    const ch = buf.getChannelData(0);
-    const sr = buf.sampleRate;
-    const dur = buf.duration;
+    return analyzeSamples(buf.getChannelData(0), buf.sampleRate);
+  } catch {
+    return null;
+  } finally {
+    try {
+      await ctx?.close();
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+// Pure computation on raw mono PCM samples — no browser APIs, so it runs in Node
+// too (used by the acoustic self-test). Returns null if the clip is too short.
+export function analyzeSamples(ch: Float32Array, sr: number): AudioFeatures | null {
+  {
+    const dur = ch.length / sr;
     if (ch.length < FFT_SIZE) return null;
 
     // ---- Loudness envelope (20ms frames) ----
@@ -91,13 +105,17 @@ export async function extractAudioFeatures(bytes: ArrayBuffer): Promise<AudioFea
       rms.push(Math.sqrt(s / frame));
     }
     const sorted = [...rms].sort((a, b) => a - b);
-    const median = sorted[Math.floor(sorted.length / 2)] || 1e-6;
+    const at = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] || 1e-6;
+    const median = at(0.5);
     const peak = sorted[sorted.length - 1] || 1e-6;
-    const dynamicRangeDb = 20 * Math.log10(peak / Math.max(median, 1e-6));
-    // Rev = a sustained burst well above the idle median in the back half.
+    // Idle floor = low percentile, robust even when the rev occupies much of the
+    // clip (the median would then sit inside the loud section and hide the rev).
+    const idleFloor = Math.max(at(0.25), 1e-6);
+    const dynamicRangeDb = 20 * Math.log10(peak / idleFloor);
+    // Rev = a loud burst well above the idle floor, present in the back half.
     const half = Math.floor(rms.length / 2);
     const backMax = Math.max(...rms.slice(half), 0);
-    const revDetected = dynamicRangeDb > 8 && backMax > median * 2.2;
+    const revDetected = peak / idleFloor > 2.5 && backMax > idleFloor * 2.2;
 
     // ---- Averaged magnitude spectrum ----
     const mag = new Float32Array(FFT_SIZE / 2);
@@ -173,14 +191,6 @@ export async function extractAudioFeatures(bytes: ArrayBuffer): Promise<AudioFea
       bandEnergyPct: { low: pct(band.low), mid: pct(band.mid), high: pct(band.high), veryHigh: pct(band.veryHigh) },
       roughness,
     };
-  } catch {
-    return null;
-  } finally {
-    try {
-      await ctx?.close();
-    } catch {
-      /* ignore */
-    }
   }
 }
 
@@ -193,6 +203,6 @@ export function describeAudioFeatures(f: AudioFeatures, fr: boolean): string {
     `- ${fr ? "centroïde spectral" : "spectral centroid"}: ${f.spectralCentroidHz} Hz`,
     `- ${fr ? "répartition d'énergie" : "energy split"}: low ${f.bandEnergyPct.low}% / mid ${f.bandEnergyPct.mid}% / high ${f.bandEnergyPct.high}% / vhigh ${f.bandEnergyPct.veryHigh}%`,
     `- ${fr ? "dynamique" : "dynamics"}: ${l.dynamicRangeDb} dB, ${fr ? "montée en régime" : "rev"} ${l.revDetected ? (fr ? "détectée" : "detected") : (fr ? "non détectée" : "not detected")}`,
-    `- ${fr ? "rugosité haute-fréquence (cliquetis/cliquetis)" : "high-band roughness (rattle/knock proxy)"}: ${f.roughness}/100`,
+    `- ${fr ? "rugosité haute-fréquence (cliquetis/roulement)" : "high-band roughness (rattle/knock proxy)"}: ${f.roughness}/100`,
   ].join("\n");
 }

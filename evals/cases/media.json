@@ -1,0 +1,27 @@
+[
+  {
+    "id": "example-knock-audio",
+    "type": "diagnosisMedia",
+    "kind": "audio",
+    "media": "knock-cold-start.m4a",
+    "mimeType": "audio/mp4",
+    "input": { "make": "Renault", "model": "Clio", "year": 2016, "locale": "fr" },
+    "expect": { "causeIncludesAny": ["distribution", "chaîne", "injecteur"], "minCauses": 1 }
+  },
+  {
+    "id": "example-overpriced-quote",
+    "type": "quote",
+    "media": "quote-overpriced.jpg",
+    "mimeType": "image/jpeg",
+    "input": { "make": "Peugeot", "model": "208", "year": 2017, "garageType": "concession", "locale": "fr" },
+    "expect": { "verdict": "overpriced", "overchargedLabelsAny": ["plaquette", "disque", "main"] }
+  },
+  {
+    "id": "example-repainted-fender",
+    "type": "photo",
+    "media": "https://REPLACE-WITH-HOSTED-IMAGE/front-left-fender.jpg",
+    "code": "front_left_45",
+    "input": { "locale": "fr" },
+    "expect": { "issueTypesAny": ["possible_repaint", "color_mismatch"] }
+  }
+]
