@@ -18,6 +18,7 @@ import {
   type RepairEstimate,
 } from "@/lib/repair/pricing";
 import { isMediaConfigured, runStructuredMedia, MEDIA_DEEP_MODEL } from "@/lib/ai/client";
+import { describeAudioFeatures, type AudioFeatures } from "@/lib/audio/features";
 
 // Strict response schema (Gemini enforces it server-side). Uppercase type names
 // are the Schema-proto form the API expects.
@@ -98,11 +99,20 @@ export async function diagnoseMedia(params: {
   mimeType: string;
   kind: "audio" | "photo";
   input: EstimateInput;
+  audioFeatures?: AudioFeatures | null;
 }): Promise<DiagnosisResult | null> {
-  const { base64, mimeType, kind, input } = params;
+  const { base64, mimeType, kind, input, audioFeatures } = params;
   if (!isMediaConfigured() || !base64) return null;
   const locale = input.locale ?? "fr";
   const fr = locale === "fr";
+  // Objective acoustic measurements computed client-side — grounds the model in
+  // measurable facts instead of a vague impression.
+  const featuresBlock =
+    kind === "audio" && audioFeatures
+      ? `\n\n${describeAudioFeatures(audioFeatures, fr)}\n${fr
+          ? "Appuie-toi sur ces mesures (ex. énergie haute-fréquence élevée + rugosité → cliquetis/roulement ; dominante basse stable → ralenti ; montée en régime → teste sous charge)."
+          : "Use these measurements (e.g. high high-band energy + roughness → knock/bearing rattle; stable low dominant → idle; rev present → load-dependent)."}`
+      : "";
   try {
     const data = await runStructuredMedia<{
       summary: string;
@@ -120,7 +130,7 @@ Return JSON exactly (labels/explanations ${fr ? "in French" : "in English"}):
  "summary": string,
  "causes": [{ "label": string, "likelihood": "high|medium|low", "severity": "low|moderate|high|critical", "urgency": "ok|soon|stop", "explanation": string }],
  "suggested_repair": string
-}`,
+}${featuresBlock}`,
       base64,
       mimeType,
       // High-stakes fault diagnosis → deeper model + schema-enforced output.

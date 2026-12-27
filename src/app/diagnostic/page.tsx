@@ -10,6 +10,7 @@ import { diagnosisScore, scoreColor, severityColor } from "@/lib/ui/score";
 import { Screen, Hero, Sheet, Card, GradientButton, fieldClass } from "@/components/yuka/kit";
 import { ResultSkeleton } from "@/components/yuka/motion";
 import { haptic, hapticSuccess } from "@/lib/haptic";
+import { extractAudioFeatures } from "@/lib/audio/features";
 import { useI18n } from "@/components/i18n-provider";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
 import { PartsFinder } from "@/components/yuka/parts-finder";
@@ -135,7 +136,11 @@ function DiagnosticInner() {
       mr.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(chunksRef.current, { type: "audio/webm" });
-        send({ mode: "audio", base64: await blobToB64(blob), mimeType: "audio/webm" });
+        const [base64, audioFeatures] = await Promise.all([
+          blobToB64(blob),
+          extractAudioFeatures(await blob.arrayBuffer()).catch(() => null),
+        ]);
+        send({ mode: "audio", base64, mimeType: "audio/webm", audioFeatures });
       };
       mediaRef.current = mr;
       mr.start();
@@ -153,7 +158,11 @@ function DiagnosticInner() {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
-    send({ mode: kind, base64: await blobToB64(f), mimeType: f.type || (kind === "audio" ? "audio/webm" : "image/jpeg") });
+    const base64 = await blobToB64(f);
+    // For audio uploads, compute acoustic features to ground the diagnosis.
+    const audioFeatures =
+      kind === "audio" ? await extractAudioFeatures(await f.arrayBuffer()).catch(() => null) : undefined;
+    send({ mode: kind, base64, mimeType: f.type || (kind === "audio" ? "audio/webm" : "image/jpeg"), audioFeatures });
   }
 
   return (

@@ -41,7 +41,9 @@ export async function POST(request: NextRequest) {
     const mimeType = typeof body.mimeType === "string" && body.mimeType
       ? body.mimeType
       : body.mode === "audio" ? "audio/webm" : "image/jpeg";
-    const result = await diagnoseMedia({ base64: body.base64, mimeType, kind: body.mode, input });
+    const audioFeatures =
+      body.audioFeatures && typeof body.audioFeatures === "object" ? body.audioFeatures : null;
+    const result = await diagnoseMedia({ base64: body.base64, mimeType, kind: body.mode, input, audioFeatures });
     if (result) return NextResponse.json({ result });
     return NextResponse.json({ error: "Analysis unavailable.", code: "ai_unavailable" }, { status: 503 });
   }
