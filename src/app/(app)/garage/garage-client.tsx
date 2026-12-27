@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { REGION_LABEL, GARAGE_LABEL, type Region, type GarageType } from "@/lib/repair/constants";
 import { Card, IconChip, GradientButton, fieldClass } from "@/components/yuka/kit";
+import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
 
 interface Vehicle {
   id: string; nickname: string | null; make: string | null; model: string | null;
@@ -172,12 +173,26 @@ function AddVehicleForm({
   const [f, setF] = useState({
     nickname: "", make: "", model: "", year: "", fuel_type: "",
     mileage: "", region: "ville", garage_type: "independant", is_primary: false,
+    vin: "", plate: "",
   });
   const set = (k: string, v: unknown) => setF((s) => ({ ...s, [k]: v }));
 
   return (
     <Card className="mt-4 space-y-3 p-4">
       <p className="font-extrabold text-[#111827]">Nouveau véhicule</p>
+      <VehicleIdentifier
+        onResolved={(v) =>
+          setF((s) => ({
+            ...s,
+            make: v.make ?? s.make,
+            model: v.model ?? s.model,
+            year: v.year ? String(v.year) : s.year,
+            fuel_type: v.fuelType ?? s.fuel_type,
+            vin: v.vin ?? s.vin,
+            plate: v.plate ?? s.plate,
+          }))
+        }
+      />
       <input className={fieldClass} placeholder="Surnom (ex. « Ma Clio »)" value={f.nickname} onChange={(e) => set("nickname", e.target.value)} />
       <div className="grid grid-cols-2 gap-2">
         <input className={fieldClass} placeholder="Marque" value={f.make} onChange={(e) => set("make", e.target.value)} />

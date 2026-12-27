@@ -8,6 +8,7 @@ import { DailyToolGate } from "@/components/daily-tool-gate";
 import { ScoreGauge } from "@/components/yuka/score-gauge";
 import { diagnosisScore, scoreColor, severityColor } from "@/lib/ui/score";
 import { Screen, Hero, Sheet, Card, GradientButton, fieldClass } from "@/components/yuka/kit";
+import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
 
 type Mode = "symptom" | "audio" | "photo";
 
@@ -133,7 +134,16 @@ function DiagnosticInner() {
         subtitle="Sache ce qu'elle a — et le juste prix — avant d'aller au garage."
       />
       <Sheet>
-        {/* Vehicle */}
+        {/* Vehicle identification (VIN / plate) */}
+        <VehicleIdentifier
+          className="mb-3"
+          onResolved={(v) => {
+            if (v.make) setMake(v.make);
+            if (v.model) setModel(v.model);
+            if (v.year) setYear(String(v.year));
+          }}
+        />
+        {/* Vehicle (manual / editable) */}
         <Card className="mb-4 space-y-2 p-4">
           <div className="grid grid-cols-3 gap-2">
             <input className={fieldClass} placeholder="Marque" value={make} onChange={(e) => setMake(e.target.value)} />

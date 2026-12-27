@@ -5,6 +5,7 @@ import { ReceiptText, Upload, Loader2, ShieldAlert, ShieldCheck } from "lucide-r
 import { REGION_LABEL, GARAGE_LABEL, type Region, type GarageType } from "@/lib/repair/constants";
 import { DailyToolGate } from "@/components/daily-tool-gate";
 import { Screen, Hero, Sheet, Card, GradientButton, fieldClass } from "@/components/yuka/kit";
+import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
 
 interface Line {
   label: string;
@@ -102,6 +103,14 @@ function DevisInner() {
         subtitle="Photographie le devis du garage — l'IA le décortique ligne par ligne."
       />
       <Sheet>
+        <VehicleIdentifier
+          className="mb-3"
+          onResolved={(v) => {
+            if (v.make) setMake(v.make);
+            if (v.model) setModel(v.model);
+            if (v.year) setYear(String(v.year));
+          }}
+        />
         <Card className="mb-4 space-y-2 p-4">
           <div className="grid grid-cols-3 gap-2">
             <input className={fieldClass} placeholder="Marque" value={make} onChange={(e) => setMake(e.target.value)} />

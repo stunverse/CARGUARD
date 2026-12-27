@@ -17,6 +17,7 @@ import {
 } from "@/lib/repair/constants";
 import { DailyToolGate } from "@/components/daily-tool-gate";
 import { Screen, Hero, Sheet, Card, IconChip, GradientButton, fieldClass } from "@/components/yuka/kit";
+import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
 
 interface Estimate {
   operation: string;
@@ -98,6 +99,14 @@ function RepairEstimateInner() {
         subtitle="Pièce + main-d'œuvre pour ton modèle exact — pour ne jamais te faire arnaquer."
       />
       <Sheet>
+        <VehicleIdentifier
+          className="mb-3"
+          onResolved={(v) => {
+            if (v.make) setMake(v.make);
+            if (v.model) setModel(v.model);
+            if (v.year) setYear(String(v.year));
+          }}
+        />
         {/* Form */}
         <Card className="space-y-3 p-4">
           <div className="grid grid-cols-3 gap-2">
