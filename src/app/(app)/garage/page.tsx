@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { GarageClient } from "./garage-client";
 
-export const metadata = { title: "Mon véhicule — CarGuard" };
+export const metadata = { title: "My vehicle — CarGuard" };
 
 export default async function GaragePage() {
   const supabase = await createClient();
