@@ -3,11 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ShieldCheck } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { AuthShell } from "@/components/yuka/auth-shell";
+import { GradientButton, fieldClass } from "@/components/yuka/kit";
 import { DisclaimerBanner } from "@/components/disclaimer-banner";
 import { createClient } from "@/lib/supabase/client";
 import { fbqTrack } from "@/lib/fbq";
@@ -78,73 +75,50 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <Link href="/" className="mx-auto mb-2 inline-flex items-center gap-2 font-bold">
-            <ShieldCheck className="size-6 text-primary" />
-            CarGuard <span className="text-accent">AI</span>
-          </Link>
-          <CardTitle>Create your account</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={onSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label htmlFor="first">First name</Label>
-                <Input id="first" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="last">Last name</Label>
-                <Input id="last" value={lastName} onChange={(e) => setLastName(e.target.value)} />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" value={email} required onChange={(e) => setEmail(e.target.value)} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" value={password} required minLength={8} onChange={(e) => setPassword(e.target.value)} />
-            </div>
+    <AuthShell
+      title="Create your account"
+      subtitle="Spot faults, check quotes and never overpay a garage again."
+      footer={<>Already have an account?{" "}<Link href="/login" className="font-bold text-[#E50914] hover:underline">Log in</Link></>}
+    >
+      <form onSubmit={onSubmit} className="space-y-3">
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label htmlFor="first" className="mb-1 block text-xs font-semibold text-[#6B7280]">First name</label>
+            <input id="first" className={fieldClass} value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+          </div>
+          <div>
+            <label htmlFor="last" className="mb-1 block text-xs font-semibold text-[#6B7280]">Last name</label>
+            <input id="last" className={fieldClass} value={lastName} onChange={(e) => setLastName(e.target.value)} />
+          </div>
+        </div>
+        <div>
+          <label htmlFor="email" className="mb-1 block text-xs font-semibold text-[#6B7280]">Email</label>
+          <input id="email" type="email" className={fieldClass} value={email} required onChange={(e) => setEmail(e.target.value)} />
+        </div>
+        <div>
+          <label htmlFor="password" className="mb-1 block text-xs font-semibold text-[#6B7280]">Password</label>
+          <input id="password" type="password" className={fieldClass} value={password} required minLength={8} onChange={(e) => setPassword(e.target.value)} />
+        </div>
 
-            <DisclaimerBanner text={SIGNUP_DISCLAIMER} />
+        <DisclaimerBanner text={SIGNUP_DISCLAIMER} />
 
-            <label className="flex items-start gap-2 text-sm">
-              <input
-                type="checkbox"
-                className="mt-1"
-                checked={accepted}
-                onChange={(e) => setAccepted(e.target.checked)}
-              />
-              <span>
-                I accept the{" "}
-                <Link href="/terms" className="text-primary hover:underline" target="_blank">
-                  Terms
-                </Link>{" "}
-                and the{" "}
-                <Link href="/disclaimer" className="text-primary hover:underline" target="_blank">
-                  Disclaimer
-                </Link>
-                .
-              </span>
-            </label>
+        <label className="flex items-start gap-2 text-sm text-[#374151]">
+          <input type="checkbox" className="mt-1 size-4 accent-[#E50914]" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+          <span>
+            I accept the{" "}
+            <Link href="/terms" className="font-semibold text-[#E50914] hover:underline" target="_blank">Terms</Link>{" "}
+            and the{" "}
+            <Link href="/disclaimer" className="font-semibold text-[#E50914] hover:underline" target="_blank">Disclaimer</Link>.
+          </span>
+        </label>
 
-            {error && <p className="text-sm text-destructive">{error}</p>}
-            {message && <p className="text-sm text-accent">{message}</p>}
+        {error && <p className="text-sm font-semibold text-red-600">{error}</p>}
+        {message && <p className="text-sm font-semibold text-[#0f7a3d]">{message}</p>}
 
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Creating account…" : "Create account"}
-            </Button>
-          </form>
-          <p className="mt-4 text-center text-sm text-muted-foreground">
-            Already have an account?{" "}
-            <Link href="/login" className="font-medium text-primary hover:underline">
-              Log in
-            </Link>
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+        <GradientButton tone="red" type="submit" disabled={loading}>
+          {loading ? "Creating account…" : "Create account"}
+        </GradientButton>
+      </form>
+    </AuthShell>
   );
 }
