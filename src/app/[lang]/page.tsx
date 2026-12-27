@@ -30,6 +30,7 @@ import {
   Zap,
 } from "lucide-react";
 import { LogoMark } from "@/components/mobile/logo-mark";
+import { AppEntryRedirect } from "@/components/app-entry-redirect";
 import { Reveal } from "@/components/landing/reveal";
 import { CountUp } from "@/components/landing/count-up";
 import { createClient } from "@/lib/supabase/server";
@@ -154,6 +155,7 @@ export default async function HomePage({
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-white text-[#111827]">
+      <AppEntryRedirect to={authed ? "/dashboard" : "/login"} />
       <JsonLd
         data={[
           organizationSchema(),
