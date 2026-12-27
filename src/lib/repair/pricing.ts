@@ -13,6 +13,7 @@
 
 import {
   findOperation,
+  PART_USD_RANGE,
   REPAIR_CATEGORY_LABEL,
   type RepairCategory,
   type RepairOperation,
@@ -109,12 +110,17 @@ function buildEstimate(op: RepairOperation, input: EstimateInput, source: "catal
   const garage = input.garageType ?? "independant";
   const cls = vehicleClass(input.make, input.model);
 
-  const rate = hourlyRate(region, garage, currencyFor(locale));
+  const currency = currencyFor(locale);
+  const rate = hourlyRate(region, garage, currency);
   const hours = Math.round(op.laborHours * LABOR_CLASS[cls] * 10) / 10;
   const labor = r(hours * rate);
 
-  const pLow = r(op.partLow * PART_CLASS[cls]);
-  const pHigh = r(op.partHigh * PART_CLASS[cls]);
+  // US parts use the curated USD catalogue; otherwise the EUR base. The AI
+  // fallback (code "ai") already returns values in the right currency.
+  const usd = currency === "USD" ? PART_USD_RANGE[op.code] : undefined;
+  const [basePartLow, basePartHigh] = usd ? usd : [op.partLow, op.partHigh];
+  const pLow = r(basePartLow * PART_CLASS[cls]);
+  const pHigh = r(basePartHigh * PART_CLASS[cls]);
   const oemLow = r(pLow * op.oemFactor);
   const oemHigh = r(pHigh * op.oemFactor);
 

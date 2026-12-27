@@ -79,6 +79,48 @@ export const REPAIR_OPERATIONS: RepairOperation[] = [
   { code: "roulement_roue", label: { fr: "Roulement de roue", en: "Wheel bearing" }, category: "suspension", laborHours: 1.4, partLow: 40, partHigh: 120, oemFactor: 1.6 },
 ];
 
+// US aftermarket part ranges (USD) for a "compact" car, by operation code.
+// Used instead of the EUR base when the user's market is the US, so parts read
+// at real US prices (RockAuto / AutoZone / O'Reilly level, not dealer). The
+// engine still scales these by vehicle class and adds labour separately.
+// Curated MVP figures — swap for licensed US parts data later.
+export const PART_USD_RANGE: Record<string, [number, number]> = {
+  // Servicing
+  vidange: [35, 75],
+  filtres_entretien: [30, 100],
+  courroie_accessoire: [20, 65],
+  // Braking
+  plaquettes_av: [30, 85],
+  disques_plaquettes_av: [90, 200],
+  disques_plaquettes_ar: [85, 190],
+  // Timing
+  distribution_courroie: [110, 300],
+  distribution_chaine: [150, 480],
+  // Clutch
+  embrayage: [150, 420],
+  embrayage_volant: [420, 850],
+  // Engine
+  turbo: [400, 1000],
+  joint_culasse: [70, 240],
+  injecteur: [120, 380],
+  demarreur: [100, 300],
+  // Cooling
+  pompe_eau: [35, 120],
+  thermostat: [15, 70],
+  radiateur: [80, 230],
+  // Emissions
+  egr: [90, 330],
+  fap: [350, 1200],
+  // Electrical
+  alternateur: [120, 350],
+  batterie: [100, 250],
+  bougies_prechauffage: [40, 130],
+  // Suspension
+  amortisseurs_av: [90, 260],
+  rotule_biellette: [20, 80],
+  roulement_roue: [35, 130],
+};
+
 export function findOperation(code: string): RepairOperation | undefined {
   return REPAIR_OPERATIONS.find((o) => o.code === code);
 }
