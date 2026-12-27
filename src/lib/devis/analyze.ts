@@ -4,8 +4,39 @@
 // items, compares to fair prices for the vehicle, and flags overcharges.
 // =====================================================================
 
-import { isMediaConfigured, runStructuredMedia } from "@/lib/ai/client";
+import { isMediaConfigured, runStructuredMedia, MEDIA_DEEP_MODEL } from "@/lib/ai/client";
 import type { EstimateInput } from "@/lib/repair/pricing";
+
+// Strict response schema — Gemini enforces it, so the line items always come
+// back well-typed (no missing keys / bad enums to salvage from OCR'd quotes).
+const QUOTE_SCHEMA: Record<string, unknown> = {
+  type: "OBJECT",
+  properties: {
+    total_quoted: { type: "NUMBER" },
+    total_fair_low: { type: "NUMBER" },
+    total_fair_high: { type: "NUMBER" },
+    verdict: { type: "STRING", enum: ["fair", "overpriced", "abusive"] },
+    summary: { type: "STRING" },
+    items: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          label: { type: "STRING" },
+          type: { type: "STRING", enum: ["piece", "main_oeuvre", "autre"] },
+          quoted: { type: "NUMBER" },
+          fair_low: { type: "NUMBER" },
+          fair_high: { type: "NUMBER" },
+          verdict: { type: "STRING", enum: ["ok", "eleve", "abusif"] },
+          comment: { type: "STRING" },
+        },
+        required: ["label", "type", "quoted", "verdict"],
+      },
+    },
+    to_contest: { type: "ARRAY", items: { type: "STRING" } },
+  },
+  required: ["total_quoted", "total_fair_low", "total_fair_high", "verdict", "summary", "items", "to_contest"],
+};
 
 export type LineVerdict = "ok" | "eleve" | "abusif";
 export type QuoteVerdict = "fair" | "overpriced" | "abusive";
@@ -79,6 +110,9 @@ Analyse this quote and return JSON exactly (text ${fr ? "in French" : "in Englis
 }`,
       base64,
       mimeType,
+      model: MEDIA_DEEP_MODEL,
+      responseSchema: QUOTE_SCHEMA,
+      temperature: 0.1,
     });
 
     return {

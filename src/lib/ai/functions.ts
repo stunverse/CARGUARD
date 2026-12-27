@@ -38,6 +38,82 @@ import type {
 const MOCK_NOTICE =
   "[Demo mode] OpenAI is not configured, so this is a neutral placeholder result, not a real visual analysis.";
 
+// ---- Strict tool schemas (force valid, well-typed JSON from the vision model) --
+const ISSUE_TYPES = [
+  "alignment_issue",
+  "color_mismatch",
+  "bumper_misalignment",
+  "headlight_replacement_suspected",
+  "trunk_misalignment",
+  "door_alignment_issue",
+  "possible_repaint",
+  "visible_damage",
+  "other",
+];
+
+const QUALITY_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  properties: {
+    is_usable: { type: "boolean" },
+    quality_score: { type: "number", description: "0-100" },
+    detected_angle: { type: "string" },
+    matches_requested_angle: { type: "boolean" },
+    issues: { type: "array", items: { type: "string" } },
+    retake_required: { type: "boolean" },
+    retake_instructions: { type: "string" },
+    confidence: { type: "number", description: "0-100" },
+  },
+  required: [
+    "is_usable", "quality_score", "detected_angle", "matches_requested_angle",
+    "issues", "retake_required", "retake_instructions", "confidence",
+  ],
+};
+
+const DETECTED_ISSUE_SCHEMA = {
+  type: "object",
+  properties: {
+    issue_type: { type: "string", enum: ISSUE_TYPES },
+    location: { type: "string" },
+    severity: { type: "string", enum: ["low", "moderate", "high", "critical"] },
+    confidence: { type: "number", description: "0-100" },
+    explanation: { type: "string" },
+    recommended_follow_up_photo: { type: "string" },
+  },
+  required: ["issue_type", "location", "severity", "confidence", "explanation"],
+};
+
+const PHOTO_ANALYSIS_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  properties: {
+    photo_point_code: { type: "string" },
+    summary: { type: "string" },
+    normal_observations: { type: "array", items: { type: "string" } },
+    suspicious_observations: { type: "array", items: { type: "string" } },
+    detected_issues: { type: "array", items: DETECTED_ISSUE_SCHEMA },
+    risk_score: { type: "number", description: "0-100, higher = safer" },
+    confidence: { type: "number", description: "0-100" },
+    needs_follow_up_photos: { type: "boolean" },
+    follow_up_photo_requests: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          title: { type: "string" },
+          instruction: { type: "string" },
+          reason: { type: "string" },
+          target_area: { type: "string" },
+        },
+        required: ["title", "instruction", "reason", "target_area"],
+      },
+    },
+  },
+  required: [
+    "photo_point_code", "summary", "normal_observations", "suspicious_observations",
+    "detected_issues", "risk_score", "confidence", "needs_follow_up_photos",
+    "follow_up_photo_requests",
+  ],
+};
+
 // ---------------------------------------------------------------------
 // 1. checkPhotoQuality()
 // ---------------------------------------------------------------------
@@ -61,10 +137,15 @@ export async function checkPhotoQuality(
   try {
     return await runStructuredVision<PhotoQualityResult>({
       system: qualityCheckPrompt() + languageDirective(language),
-      userText: `Requested angle: ${requestedCode}. Quality-check this photo and return the JSON schema.`,
+      userText: `Requested angle: ${requestedCode}. Quality-check this photo.`,
       imageUrls: [imageUrl],
       // Fast model: a usability/angle check doesn't need the heavy model.
       model: INTERACTIVE_VISION_MODEL,
+      schema: {
+        name: "report_photo_quality",
+        description: "Report whether the photo is usable for inspection and whether it matches the requested angle.",
+        schema: QUALITY_SCHEMA,
+      },
     });
   } catch (err) {
     console.error("checkPhotoQuality failed, falling back:", err);
@@ -108,8 +189,13 @@ export async function analyzeInspectionPhoto(
   try {
     return await runStructuredVision<PhotoAnalysisResult>({
       system: photoAnalysisPrompt() + languageDirective(language),
-      userText: `This photo is for angle "${code}". Analyze it and return the JSON schema. Set photo_point_code to "${code}".`,
+      userText: `This photo is for angle "${code}". Analyze it for signs of accident repair, repaint, panel misalignment or damage. Set photo_point_code to "${code}".`,
       imageUrls: [imageUrl],
+      schema: {
+        name: "report_photo_analysis",
+        description: "Report the structured visual analysis for this inspection photo.",
+        schema: PHOTO_ANALYSIS_SCHEMA,
+      },
     });
   } catch (err) {
     console.error("analyzeInspectionPhoto failed, falling back:", err);

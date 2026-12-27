@@ -35,6 +35,18 @@ export const MEDIA_MODEL =
     ? ENV_GEMINI_MODEL
     : "gemini-2.5-flash";
 
+// Deeper, more reliable model for HIGH-STAKES A/V analysis (fault diagnosis,
+// full walk-around video). Flash (above) stays for interactive / low-stakes
+// checks where latency and cost matter more than depth.
+// Default: gemini-2.5-pro (broadly available today). Set GEMINI_DEEP_MODEL to a
+// newer model (e.g. gemini-3-pro) once your key has access — verify the exact
+// id on Google's model card first.
+const ENV_GEMINI_DEEP_MODEL = process.env.GEMINI_DEEP_MODEL?.trim();
+export const MEDIA_DEEP_MODEL =
+  ENV_GEMINI_DEEP_MODEL && !RETIRED_GEMINI_MODELS.has(ENV_GEMINI_DEEP_MODEL)
+    ? ENV_GEMINI_DEEP_MODEL
+    : "gemini-2.5-pro";
+
 // Inline-data ceiling for Gemini (the whole request must stay well under
 // ~20 MB). Larger media is uploaded via the Files API and referenced by URI.
 const INLINE_MEDIA_LIMIT = 18 * 1024 * 1024;
@@ -84,6 +96,13 @@ interface VisionCallOptions {
   temperature?: number;
   /** Override the model (e.g. a fast model for interactive checks). */
   model?: string;
+  /**
+   * Optional JSON Schema. When provided, the model is forced to emit a tool
+   * call whose input matches the schema — guaranteeing valid, well-typed JSON
+   * instead of free-form text we have to salvage. Strongly recommended for any
+   * result the product acts on.
+   */
+  schema?: { name: string; description?: string; schema: Record<string, unknown> };
 }
 
 export async function runStructuredVision<T>(opts: VisionCallOptions): Promise<T> {
@@ -94,10 +113,33 @@ export async function runStructuredVision<T>(opts: VisionCallOptions): Promise<T
   for (const url of opts.imageUrls ?? []) {
     content.push({ type: "image", source: { type: "url", url } });
   }
+
+  // Structured mode: force a tool call whose input_schema the model must fill.
+  const useTool = Boolean(opts.schema);
   content.push({
     type: "text",
-    text: `${opts.userText}\n\nRespond with ONLY the JSON object described above — no prose, no markdown, no code fences.`,
+    text: useTool
+      ? `${opts.userText}\n\nCall the "${opts.schema!.name}" tool with your analysis. Base everything strictly on the image(s).`
+      : `${opts.userText}\n\nRespond with ONLY the JSON object described above — no prose, no markdown, no code fences.`,
   });
+
+  const body: Record<string, unknown> = {
+    model: opts.model || VISION_MODEL,
+    max_tokens: 4096,
+    temperature: opts.temperature ?? 0,
+    system: opts.system,
+    messages: [{ role: "user", content }],
+  };
+  if (opts.schema) {
+    body.tools = [
+      {
+        name: opts.schema.name,
+        description: opts.schema.description ?? "Return the structured analysis.",
+        input_schema: opts.schema.schema,
+      },
+    ];
+    body.tool_choice = { type: "tool", name: opts.schema.name };
+  }
 
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -106,17 +148,22 @@ export async function runStructuredVision<T>(opts: VisionCallOptions): Promise<T
       "anthropic-version": "2023-06-01",
       "content-type": "application/json",
     },
-    body: JSON.stringify({
-      model: opts.model || VISION_MODEL,
-      max_tokens: 4096,
-      system: opts.system,
-      messages: [{ role: "user", content }],
-    }),
+    body: JSON.stringify(body),
   });
   if (!res.ok) {
     throw new Error(`Anthropic vision error ${res.status}: ${await res.text()}`);
   }
-  const data = (await res.json()) as { content?: { type: string; text?: string }[] };
+  const data = (await res.json()) as {
+    content?: { type: string; text?: string; name?: string; input?: unknown }[];
+  };
+
+  if (opts.schema) {
+    const toolUse = (data.content ?? []).find(
+      (b) => b.type === "tool_use" && b.name === opts.schema!.name,
+    );
+    if (toolUse?.input !== undefined) return toolUse.input as T;
+    // Fall through to text parsing if the model somehow replied in prose.
+  }
   const text = (data.content ?? [])
     .filter((b) => b.type === "text")
     .map((b) => b.text ?? "")
@@ -133,6 +180,13 @@ interface MediaCallOptions {
   /** MIME type, e.g. "video/mp4", "audio/mpeg", "audio/wav". */
   mimeType: string;
   temperature?: number;
+  /** Override the Gemini model (e.g. MEDIA_DEEP_MODEL for fault diagnosis). */
+  model?: string;
+  /**
+   * Optional response JSON Schema. Gemini enforces it server-side, so the reply
+   * is guaranteed to match the shape (no missing keys / wrong enums to salvage).
+   */
+  responseSchema?: Record<string, unknown>;
 }
 
 // Decoded byte size of a base64 string (without allocating the buffer).
@@ -272,7 +326,13 @@ export async function runStructuredMedia<T>(opts: MediaCallOptions): Promise<T> 
       })();
 
   try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${MEDIA_MODEL}:generateContent?key=${key}`;
+    const model = opts.model || MEDIA_MODEL;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
+    const generationConfig: Record<string, unknown> = {
+      responseMimeType: "application/json",
+      temperature: opts.temperature ?? 0.2,
+    };
+    if (opts.responseSchema) generationConfig.responseSchema = opts.responseSchema;
     const res = await fetch(url, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -287,10 +347,7 @@ export async function runStructuredMedia<T>(opts: MediaCallOptions): Promise<T> 
             ],
           },
         ],
-        generationConfig: {
-          responseMimeType: "application/json",
-          temperature: opts.temperature ?? 0.2,
-        },
+        generationConfig,
       }),
     });
     if (!res.ok) {

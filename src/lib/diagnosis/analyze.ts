@@ -17,7 +17,32 @@ import {
   type EstimateInput,
   type RepairEstimate,
 } from "@/lib/repair/pricing";
-import { isMediaConfigured, runStructuredMedia } from "@/lib/ai/client";
+import { isMediaConfigured, runStructuredMedia, MEDIA_DEEP_MODEL } from "@/lib/ai/client";
+
+// Strict response schema (Gemini enforces it server-side). Uppercase type names
+// are the Schema-proto form the API expects.
+const DIAGNOSIS_SCHEMA: Record<string, unknown> = {
+  type: "OBJECT",
+  properties: {
+    summary: { type: "STRING" },
+    causes: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          label: { type: "STRING" },
+          likelihood: { type: "STRING", enum: ["high", "medium", "low"] },
+          severity: { type: "STRING", enum: ["low", "moderate", "high", "critical"] },
+          urgency: { type: "STRING", enum: ["ok", "soon", "stop"] },
+          explanation: { type: "STRING" },
+        },
+        required: ["label", "likelihood", "severity", "urgency", "explanation"],
+      },
+    },
+    suggested_repair: { type: "STRING" },
+  },
+  required: ["summary", "causes", "suggested_repair"],
+};
 
 export interface DiagnosisCause {
   label: string;
@@ -98,6 +123,10 @@ Return JSON exactly (labels/explanations ${fr ? "in French" : "in English"}):
 }`,
       base64,
       mimeType,
+      // High-stakes fault diagnosis → deeper model + schema-enforced output.
+      model: MEDIA_DEEP_MODEL,
+      responseSchema: DIAGNOSIS_SCHEMA,
+      temperature: 0.1,
     });
 
     const causes: DiagnosisCause[] = (data.causes ?? []).slice(0, 4).map((c) => ({
