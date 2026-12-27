@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Car, Plus } from "lucide-react";
+import { Car, Plus, ScanLine } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/yuka/kit";
 import { InspectionCard } from "@/components/inspection-card";
 import { EmptyState } from "@/components/empty-state";
 import { getServerLocale } from "@/lib/i18n-server";
@@ -23,14 +23,20 @@ export default async function InspectionsListPage() {
 
   return (
     <div className="px-5 py-6">
-      <div className="mb-5 flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-[#111827]">{t(locale, "list.inspections")}</h1>
-        <Button asChild size="sm">
-          <Link href="/inspections/new">
+      <PageHeader
+        icon={ScanLine}
+        tone="red"
+        title={t(locale, "list.inspections")}
+        right={
+          <Link
+            href="/inspections/new"
+            className="flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-bold text-white shadow-[0_8px_20px_rgba(229,9,20,0.35)] transition-transform active:scale-[0.97]"
+            style={{ backgroundImage: "linear-gradient(135deg,#FF2A2A,#E50914)" }}
+          >
             <Plus className="size-4" /> {t(locale, "list.new")}
           </Link>
-        </Button>
-      </div>
+        }
+      />
 
       {list.length === 0 ? (
         <EmptyState

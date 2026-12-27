@@ -141,6 +141,35 @@ export function GradientButton({
   );
 }
 
+export function PageHeader({
+  title,
+  subtitle,
+  icon,
+  tone = "red",
+  right,
+  className = "",
+}: {
+  title: ReactNode;
+  subtitle?: ReactNode;
+  icon?: ComponentType<{ className?: string }>;
+  tone?: keyof typeof CHIP_GRADIENTS;
+  right?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`mb-5 flex items-start justify-between gap-3 ${className}`}>
+      <div className="flex items-center gap-3">
+        {icon && <IconChip icon={icon} tone={tone} size={44} />}
+        <div>
+          <h1 className="font-display text-[26px] font-extrabold leading-tight text-[#111827]">{title}</h1>
+          {subtitle && <p className="mt-0.5 text-sm text-[#6B7280]">{subtitle}</p>}
+        </div>
+      </div>
+      {right && <div className="shrink-0">{right}</div>}
+    </div>
+  );
+}
+
 export function SectionLabel({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <p className={`px-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#9aa3af] ${className}`}>

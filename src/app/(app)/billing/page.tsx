@@ -1,4 +1,6 @@
+import { CreditCard } from "lucide-react";
 import { CreditsPanel } from "@/components/credits-panel";
+import { PageHeader } from "@/components/yuka/kit";
 import { getServerLocale } from "@/lib/i18n-server";
 import { t } from "@/lib/i18n";
 
@@ -8,8 +10,7 @@ export default async function BillingPage() {
   const locale = await getServerLocale();
   return (
     <div className="px-5 py-6">
-      <h1 className="mb-2 text-2xl font-bold">{t(locale, "bill.title")}</h1>
-      <p className="mb-6 text-sm text-muted-foreground">{t(locale, "bill.subtitle")}</p>
+      <PageHeader icon={CreditCard} tone="dark" title={t(locale, "bill.title")} subtitle={t(locale, "bill.subtitle")} />
       <CreditsPanel />
     </div>
   );

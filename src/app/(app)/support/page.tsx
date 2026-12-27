@@ -1,5 +1,6 @@
+import { LifeBuoy } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, PageHeader, SectionLabel } from "@/components/yuka/kit";
 import { Badge } from "@/components/ui/badge";
 import { SupportForm } from "@/components/support-form";
 import { formatDate } from "@/lib/utils";
@@ -23,48 +24,38 @@ export default async function SupportPage() {
 
   return (
     <div className="px-5 py-6">
-      <h1 className="mb-6 text-2xl font-bold">{t(locale, "page.support")}</h1>
+      <PageHeader icon={LifeBuoy} tone="blue" title={t(locale, "page.support")} />
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle className="text-base">{t(locale, "sup.faq")}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {FAQ.map((f) => (
-            <div key={f.q}>
-              <p className="font-medium">{f.q}</p>
-              <p className="text-sm text-muted-foreground">{f.a}</p>
-            </div>
-          ))}
-        </CardContent>
+      <SectionLabel className="mb-2">{t(locale, "sup.faq")}</SectionLabel>
+      <Card className="mb-6 space-y-4 p-5">
+        {FAQ.map((f) => (
+          <div key={f.q}>
+            <p className="font-bold text-[#111827]">{f.q}</p>
+            <p className="text-sm text-[#6B7280]">{f.a}</p>
+          </div>
+        ))}
       </Card>
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle className="text-base">{t(locale, "sup.contact")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <SupportForm />
-        </CardContent>
+      <SectionLabel className="mb-2">{t(locale, "sup.contact")}</SectionLabel>
+      <Card className="mb-6 p-5">
+        <SupportForm />
       </Card>
 
       {tickets && tickets.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{t(locale, "sup.yourTickets")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
+        <>
+          <SectionLabel className="mb-2">{t(locale, "sup.yourTickets")}</SectionLabel>
+          <Card className="space-y-3 p-5">
             {tickets.map((ticket) => (
-              <div key={ticket.id} className="flex items-center justify-between border-b pb-2 last:border-0">
+              <div key={ticket.id} className="flex items-center justify-between border-b border-[#eef0f4] pb-2 last:border-0">
                 <div>
-                  <p className="text-sm font-medium">{ticket.subject}</p>
-                  <p className="text-xs text-muted-foreground">{formatDate(ticket.created_at)}</p>
+                  <p className="text-sm font-bold text-[#111827]">{ticket.subject}</p>
+                  <p className="text-xs text-[#9AA3AF]">{formatDate(ticket.created_at)}</p>
                 </div>
                 <Badge variant="outline">{ticket.status.replaceAll("_", " ")}</Badge>
               </div>
             ))}
-          </CardContent>
-        </Card>
+          </Card>
+        </>
       )}
     </div>
   );
