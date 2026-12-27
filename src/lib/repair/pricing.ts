@@ -1,0 +1,178 @@
+// =====================================================================
+// CarGuard AI — Repair pricing engine (part + labour, per model)
+//
+// Turns a vehicle + repair operation into an ITEMISED estimate:
+//   • Part price (aftermarket vs OEM range), scaled by vehicle class
+//   • Labour (hours × regional hourly rate × garage type)
+//   • Total range + an "overcharge" threshold (anti-rip-off)
+//
+// MVP maths on curated data (operations.ts). Swap the inputs for licensed
+// data later (TecDoc parts, TecRMI/Autodata labour times) without touching
+// the callers. An AI fallback covers operations outside the catalogue.
+// =====================================================================
+
+import {
+  findOperation,
+  REPAIR_CATEGORY_LABEL,
+  type RepairCategory,
+  type RepairOperation,
+} from "./operations";
+import type { GarageType, Region, VehicleClass } from "./constants";
+import { isVisionConfigured, runStructuredVision } from "@/lib/ai/client";
+
+export type { GarageType, Region, VehicleClass } from "./constants";
+
+// Average labour rate (€/h) by French area tier (indicative, editable).
+const REGION_RATE: Record<Region, number> = { idf: 90, grande_ville: 72, ville: 62, rural: 55 };
+const GARAGE_MULT: Record<GarageType, number> = { concession: 1.3, independant: 1.0, centre_auto: 0.95 };
+const LABOR_CLASS: Record<VehicleClass, number> = { city: 0.95, compact: 1.0, suv: 1.15, premium: 1.3, van: 1.2 };
+const PART_CLASS: Record<VehicleClass, number> = { city: 0.9, compact: 1.0, suv: 1.2, premium: 1.6, van: 1.15 };
+
+const PREMIUM_MAKES = new Set([
+  "bmw", "audi", "mercedes", "mercedes-benz", "volvo", "lexus", "jaguar",
+  "land rover", "porsche", "mini", "alfa romeo", "ds", "infiniti",
+]);
+const SUV_HINTS = ["captiva", "3008", "5008", "tiguan", "qashqai", "kadjar", "x-trail", "duster", "sportage", "tucson", "rav4", "cr-v", "x1", "x3", "q3", "q5", "gla", "glc", "2008", "juke", "kuga", "ecosport", "t-roc", "tiggo", "austral", "arkana"];
+const CITY_HINTS = ["clio", "208", "207", "c3", "500", "twingo", "aygo", "108", "up", "fiesta", "polo", "corsa", "micra", "ibiza", "sandero", "picanto", "i10", "i20", "yaris", "mii", "citigo", "fabia", "swift"];
+const VAN_HINTS = ["kangoo", "berlingo", "partner", "caddy", "transit", "trafic", "vivaro", "boxer", "jumper", "ducato", "expert", "scudo", "master", "movano"];
+
+export function vehicleClass(make?: string | null, model?: string | null): VehicleClass {
+  const mk = (make || "").toLowerCase().trim();
+  const md = (model || "").toLowerCase();
+  if (PREMIUM_MAKES.has(mk)) return "premium";
+  if (VAN_HINTS.some((h) => md.includes(h))) return "van";
+  if (SUV_HINTS.some((h) => md.includes(h))) return "suv";
+  if (CITY_HINTS.some((h) => md.includes(h))) return "city";
+  return "compact";
+}
+
+export interface EstimateInput {
+  make?: string | null;
+  model?: string | null;
+  year?: number | null;
+  region?: Region;
+  garageType?: GarageType;
+  locale?: "fr" | "en";
+}
+
+export interface RepairEstimate {
+  operation: string;
+  category: RepairCategory;
+  categoryLabel: string;
+  vehicleLabel: string;
+  vehicleClass: VehicleClass;
+  labor: { hours: number; rate: number; cost: number };
+  part: { aftermarket: [number, number]; oem: [number, number] };
+  total: { low: number; high: number };
+  overchargeThreshold: number;
+  note: string | null;
+  disclaimer: string;
+  source: "catalog" | "ai";
+}
+
+const r = (n: number) => Math.round(n);
+
+function hourlyRate(region: Region, garage: GarageType): number {
+  return r(REGION_RATE[region] * GARAGE_MULT[garage]);
+}
+
+function vehLabel(i: EstimateInput): string {
+  return [i.year, i.make, i.model].filter(Boolean).join(" ").trim() || (i.locale === "fr" ? "Votre véhicule" : "Your vehicle");
+}
+
+function disclaimerFor(locale: "fr" | "en"): string {
+  return locale === "fr"
+    ? "Estimation indicative (fourchette marché) pour vous situer face à un devis. Les prix réels varient selon la pièce, l'état et le garage. Ce n'est pas un devis."
+    : "Indicative market-range estimate to benchmark a quote. Real prices vary by part, condition and garage. This is not a formal quote.";
+}
+
+// Deterministic estimate from the curated catalogue.
+export function estimateRepair(code: string, input: EstimateInput): RepairEstimate | null {
+  const op = findOperation(code);
+  if (!op) return null;
+  return buildEstimate(op, input, "catalog");
+}
+
+function buildEstimate(op: RepairOperation, input: EstimateInput, source: "catalog" | "ai"): RepairEstimate {
+  const locale = input.locale ?? "fr";
+  const region = input.region ?? "ville";
+  const garage = input.garageType ?? "independant";
+  const cls = vehicleClass(input.make, input.model);
+
+  const rate = hourlyRate(region, garage);
+  const hours = Math.round(op.laborHours * LABOR_CLASS[cls] * 10) / 10;
+  const labor = r(hours * rate);
+
+  const pLow = r(op.partLow * PART_CLASS[cls]);
+  const pHigh = r(op.partHigh * PART_CLASS[cls]);
+  const oemLow = r(pLow * op.oemFactor);
+  const oemHigh = r(pHigh * op.oemFactor);
+
+  const totalLow = labor + pLow;
+  const totalHigh = labor + oemHigh;
+
+  return {
+    operation: op.label[locale],
+    category: op.category,
+    categoryLabel: REPAIR_CATEGORY_LABEL[op.category][locale],
+    vehicleLabel: vehLabel(input),
+    vehicleClass: cls,
+    labor: { hours, rate, cost: labor },
+    part: { aftermarket: [pLow, pHigh], oem: [oemLow, oemHigh] },
+    total: { low: totalLow, high: totalHigh },
+    overchargeThreshold: r(totalHigh * 1.2),
+    note: op.note ? op.note[locale] : null,
+    disclaimer: disclaimerFor(locale),
+    source,
+  };
+}
+
+// AI fallback for a free-text problem not in the catalogue. Returns the same
+// shape; uses Claude (text-only) to estimate base labour hours + part range,
+// then runs them through the SAME regional/class maths for consistency.
+export async function estimateRepairAI(
+  problemText: string,
+  input: EstimateInput,
+): Promise<RepairEstimate | null> {
+  if (!isVisionConfigured() || !problemText.trim()) return null;
+  const locale = input.locale ?? "fr";
+  try {
+    const data = await runStructuredVision<{
+      operation_label: string;
+      category: RepairCategory;
+      base_labor_hours: number;
+      base_part_low_eur: number;
+      base_part_high_eur: number;
+      oem_factor: number;
+      note?: string;
+    }>({
+      system:
+        "You are CarGuard, estimating a car repair for a used-car owner in France. Give realistic BASE values for a 'compact' car (the app scales them for class and region). Be cautious and non-diagnostic. Output STRICT JSON only.",
+      userText: `Vehicle: ${vehLabel(input)}. Problem / requested repair: "${problemText}".
+Return JSON exactly:
+{
+ "operation_label": string,              // short repair name${locale === "fr" ? " (in French)" : ""}
+ "category": "freinage|distribution|embrayage|moteur|refroidissement|depollution|electrique|suspension|entretien",
+ "base_labor_hours": number,             // typical hours for a compact car
+ "base_part_low_eur": number,            // aftermarket part, low (compact)
+ "base_part_high_eur": number,           // aftermarket part, high (compact)
+ "oem_factor": number,                   // OEM part multiplier (1.2-1.8)
+ "note": string                          // one short caution${locale === "fr" ? " in French" : ""}
+}`,
+    });
+    const op: RepairOperation = {
+      code: "ai",
+      label: { fr: data.operation_label, en: data.operation_label },
+      category: data.category,
+      laborHours: Math.max(0.2, Number(data.base_labor_hours) || 1),
+      partLow: Math.max(0, Number(data.base_part_low_eur) || 0),
+      partHigh: Math.max(0, Number(data.base_part_high_eur) || 0),
+      oemFactor: Math.min(2, Math.max(1, Number(data.oem_factor) || 1.5)),
+      note: data.note ? { fr: data.note, en: data.note } : undefined,
+    };
+    return buildEstimate(op, input, "ai");
+  } catch (err) {
+    console.error("estimateRepairAI failed:", err);
+    return null;
+  }
+}
