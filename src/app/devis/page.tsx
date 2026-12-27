@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { ReceiptText, Upload, Loader2, ShieldAlert, ShieldCheck } from "lucide-react";
 import { REGION_LABEL, GARAGE_LABEL, type Region, type GarageType } from "@/lib/repair/constants";
 import { DailyToolGate } from "@/components/daily-tool-gate";
+import { Screen, Hero, Sheet, Card, GradientButton, fieldClass } from "@/components/yuka/kit";
 
 interface Line {
   label: string;
@@ -28,12 +29,13 @@ interface Analysis {
 const eur = (n: number) =>
   new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
 
-const VERDICT: Record<string, { t: string; bg: string; fg: string; icon: "ok" | "warn" }> = {
-  fair: { t: "Devis correct", bg: "bg-risk-low/10 border-risk-low/40", fg: "text-risk-low", icon: "ok" },
-  overpriced: { t: "Devis surévalué", bg: "bg-amber-50 border-amber-300", fg: "text-amber-700", icon: "warn" },
-  abusive: { t: "Devis abusif", bg: "bg-red-50 border-red-300", fg: "text-red-700", icon: "warn" },
+const VERDICT: Record<string, { t: string; color: string; icon: "ok" | "warn" }> = {
+  fair: { t: "Devis correct", color: "#17c964", icon: "ok" },
+  overpriced: { t: "Devis surévalué", color: "#ff9f1a", icon: "warn" },
+  abusive: { t: "Devis abusif", color: "#e5114e", icon: "warn" },
 };
-const LINE_COLOR: Record<string, string> = { ok: "text-[#111827]", eleve: "text-amber-700", abusif: "text-red-600" };
+const LINE_COLOR: Record<string, string> = { ok: "text-[#111827]", eleve: "text-amber-600", abusif: "text-[#e5114e]" };
+const LINE_DOT: Record<string, string> = { ok: "#17c964", eleve: "#ff9f1a", abusif: "#e5114e" };
 
 async function fileToB64(f: File): Promise<string> {
   return new Promise((res) => {
@@ -61,7 +63,6 @@ function DevisInner() {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [error, setError] = useState<string | null>(null);
   const ref = useRef<HTMLInputElement>(null);
-  const field = "h-11 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 text-base";
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
@@ -90,84 +91,105 @@ function DevisInner() {
   }
 
   const v = analysis ? VERDICT[analysis.verdict] : null;
+  const overcharge = analysis ? Math.max(0, analysis.totalQuoted - analysis.totalFairHigh) : 0;
 
   return (
-    <div className="min-h-screen bg-[#F7F8FA]">
-      <div className="mx-auto w-full max-w-xl px-5 py-8">
-        <div className="mb-5 text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(229,9,20,0.08)] px-3 py-1 text-xs font-semibold text-[#E50914]">
-            <ReceiptText className="size-3.5" /> Vérificateur de devis
-          </span>
-          <h1 className="mt-3 text-2xl font-extrabold text-[#111827]">On te surfacture&nbsp;?</h1>
-          <p className="mt-1 text-sm text-[#6B7280]">Photographie le devis du garage, l'IA le décortique ligne par ligne.</p>
-        </div>
-
-        <div className="mb-3 grid grid-cols-3 gap-2">
-          <input className={field} placeholder="Marque" value={make} onChange={(e) => setMake(e.target.value)} />
-          <input className={field} placeholder="Modèle" value={model} onChange={(e) => setModel(e.target.value)} />
-          <input className={field} placeholder="Année" inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value)} />
-        </div>
-        <div className="mb-4 grid grid-cols-2 gap-2">
-          <select className={field} value={region} onChange={(e) => setRegion(e.target.value as Region)}>
-            {(Object.keys(REGION_LABEL) as Region[]).map((k) => <option key={k} value={k}>{REGION_LABEL[k].fr}</option>)}
-          </select>
-          <select className={field} value={garageType} onChange={(e) => setGarageType(e.target.value as GarageType)}>
-            {(Object.keys(GARAGE_LABEL) as GarageType[]).map((k) => <option key={k} value={k}>{GARAGE_LABEL[k].fr}</option>)}
-          </select>
-        </div>
+    <Screen>
+      <Hero
+        glow="#ff9f1a"
+        badge={{ icon: ReceiptText, label: "Vérificateur de devis" }}
+        title={<>On te surfacture&nbsp;?</>}
+        subtitle="Photographie le devis du garage — l'IA le décortique ligne par ligne."
+      />
+      <Sheet>
+        <Card className="mb-4 space-y-2 p-4">
+          <div className="grid grid-cols-3 gap-2">
+            <input className={fieldClass} placeholder="Marque" value={make} onChange={(e) => setMake(e.target.value)} />
+            <input className={fieldClass} placeholder="Modèle" value={model} onChange={(e) => setModel(e.target.value)} />
+            <input className={fieldClass} placeholder="Année" inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value)} />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <select className={fieldClass} value={region} onChange={(e) => setRegion(e.target.value as Region)}>
+              {(Object.keys(REGION_LABEL) as Region[]).map((k) => <option key={k} value={k}>{REGION_LABEL[k].fr}</option>)}
+            </select>
+            <select className={fieldClass} value={garageType} onChange={(e) => setGarageType(e.target.value as GarageType)}>
+              {(Object.keys(GARAGE_LABEL) as GarageType[]).map((k) => <option key={k} value={k}>{GARAGE_LABEL[k].fr}</option>)}
+            </select>
+          </div>
+        </Card>
 
         <input ref={ref} type="file" accept="image/*,application/pdf" hidden onChange={onFile} />
-        <button onClick={() => ref.current?.click()} disabled={loading}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl font-semibold text-white disabled:opacity-60"
-          style={{ backgroundImage: "linear-gradient(90deg,#FF2A2A,#E50914)" }}>
+        <GradientButton tone="red" onClick={() => ref.current?.click()} disabled={loading}>
           {loading ? <Loader2 className="size-5 animate-spin" /> : <Upload className="size-5" />}
           {loading ? "Analyse du devis…" : "Analyser mon devis (photo / PDF)"}
-        </button>
+        </GradientButton>
         {error && <p className="mt-4 text-center text-sm text-red-600">{error}</p>}
 
         {analysis && v && (
           <div className="mt-5 space-y-3">
-            <div className={"flex items-start gap-3 rounded-2xl border p-4 " + v.bg}>
-              {v.icon === "ok" ? <ShieldCheck className={"mt-0.5 size-6 shrink-0 " + v.fg} /> : <ShieldAlert className={"mt-0.5 size-6 shrink-0 " + v.fg} />}
-              <div>
-                <p className={"text-lg font-extrabold " + v.fg}>{v.t}</p>
-                <p className="text-sm text-[#374151]">{analysis.summary}</p>
-                <p className="mt-2 text-sm">
-                  Devis : <strong>{eur(analysis.totalQuoted)}</strong> · Prix juste : {eur(analysis.totalFairLow)} – {eur(analysis.totalFairHigh)}
-                </p>
+            {/* Verdict — dark glow card */}
+            <div
+              className="relative overflow-hidden rounded-[26px] p-5 text-center text-white"
+              style={{ backgroundImage: `radial-gradient(120% 90% at 50% 0%, ${v.color}44 0%, ${v.color}00 60%), linear-gradient(165deg,#1d2440,#0e1322)` }}
+            >
+              <span className="inline-flex size-14 items-center justify-center rounded-2xl" style={{ background: `${v.color}26`, border: `1px solid ${v.color}66` }}>
+                {v.icon === "ok" ? <ShieldCheck className="size-7" style={{ color: v.color }} /> : <ShieldAlert className="size-7" style={{ color: v.color }} />}
+              </span>
+              <p className="mt-3 text-2xl font-extrabold" style={{ color: v.color }}>{v.t}</p>
+              <p className="mx-auto mt-1 max-w-xs text-sm text-[#c3c9d6]">{analysis.summary}</p>
+              <div className="mt-4 flex items-stretch gap-2 text-left">
+                <div className="flex-1 rounded-2xl bg-white/5 p-3">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wide text-[#9aa3c0]">Devis</p>
+                  <p className="font-display text-lg font-extrabold text-white">{eur(analysis.totalQuoted)}</p>
+                </div>
+                <div className="flex-1 rounded-2xl bg-white/5 p-3">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wide text-[#9aa3c0]">Prix juste</p>
+                  <p className="font-display text-lg font-extrabold text-white">{eur(analysis.totalFairLow)}–{eur(analysis.totalFairHigh)}</p>
+                </div>
               </div>
+              {overcharge > 0 && (
+                <p className="mt-3 inline-block rounded-full px-4 py-1.5 text-sm font-extrabold" style={{ background: `${v.color}26`, color: v.color }}>
+                  ≈ {eur(overcharge)} au-dessus du prix juste
+                </p>
+              )}
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white">
+            {/* Lines */}
+            <Card className="overflow-hidden">
               {analysis.items.map((it, i) => (
-                <div key={i} className="border-b border-[#F1F2F4] p-3 last:border-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className={"text-sm font-semibold " + LINE_COLOR[it.verdict]}>{it.label}</span>
-                    <span className={"shrink-0 text-sm font-bold " + LINE_COLOR[it.verdict]}>{eur(it.quoted)}</span>
+                <div key={i} className="flex items-start gap-3 border-b border-[#F1F2F4] p-3.5 last:border-0">
+                  <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: LINE_DOT[it.verdict] }} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={"text-sm font-bold " + LINE_COLOR[it.verdict]}>{it.label}</span>
+                      <span className={"shrink-0 text-sm font-extrabold " + LINE_COLOR[it.verdict]}>{eur(it.quoted)}</span>
+                    </div>
+                    {(it.fairLow != null || it.comment) && (
+                      <p className="mt-0.5 text-xs text-[#6B7280]">
+                        {it.fairLow != null && <>Juste : {eur(it.fairLow)}–{eur(it.fairHigh ?? it.fairLow)}. </>}
+                        {it.comment}
+                      </p>
+                    )}
                   </div>
-                  {(it.fairLow != null || it.comment) && (
-                    <p className="mt-0.5 text-xs text-[#6B7280]">
-                      {it.fairLow != null && <>Juste : {eur(it.fairLow)}–{eur(it.fairHigh ?? it.fairLow)}. </>}
-                      {it.comment}
-                    </p>
-                  )}
                 </div>
               ))}
-            </div>
+            </Card>
 
             {analysis.toContest.length > 0 && (
-              <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
-                <p className="mb-2 text-sm font-bold text-[#111827]">À contester / négocier</p>
-                <ul className="list-disc space-y-1 pl-5 text-sm text-[#374151]">
-                  {analysis.toContest.map((t, i) => <li key={i}>{t}</li>)}
+              <Card className="p-4">
+                <p className="mb-2 font-extrabold text-[#111827]">À contester / négocier</p>
+                <ul className="space-y-1.5 text-sm text-[#374151]">
+                  {analysis.toContest.map((t, i) => (
+                    <li key={i} className="flex gap-2"><span className="text-[#e5114e]">•</span>{t}</li>
+                  ))}
                 </ul>
-              </div>
+              </Card>
             )}
 
             <p className="px-1 text-[11px] leading-relaxed text-[#9AA3AF]">{analysis.disclaimer}</p>
           </div>
         )}
-      </div>
-    </div>
+      </Sheet>
+    </Screen>
   );
 }

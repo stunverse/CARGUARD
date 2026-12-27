@@ -7,6 +7,7 @@ import {
   Car, Plus, Trash2, Check, X, Stethoscope, ReceiptText, Wrench, Bell, Star,
 } from "lucide-react";
 import { REGION_LABEL, GARAGE_LABEL, type Region, type GarageType } from "@/lib/repair/constants";
+import { Card, IconChip, GradientButton, fieldClass } from "@/components/yuka/kit";
 
 interface Vehicle {
   id: string; nickname: string | null; make: string | null; model: string | null;
@@ -67,16 +68,23 @@ export function GarageClient({
 
   return (
     <div className="px-5 py-6">
-      <div className="mb-5">
-        <h1 className="text-2xl font-extrabold text-[#111827]">Mon véhicule</h1>
-        <p className="text-sm text-[#6B7280]">Tes voitures, leurs rappels d'entretien, et l'anti-arnaque à portée de main.</p>
+      {/* Header band */}
+      <div
+        className="relative mb-5 overflow-hidden rounded-[24px] p-5 text-white"
+        style={{ backgroundImage: "radial-gradient(120% 90% at 100% 0%, rgba(255,42,42,0.35) 0%, rgba(255,42,42,0) 55%), linear-gradient(135deg,#1d2440,#0e1322)" }}
+      >
+        <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)", backgroundSize: "20px 20px" }} />
+        <div className="relative">
+          <h1 className="text-2xl font-extrabold text-white">Mon véhicule</h1>
+          <p className="mt-1 max-w-xs text-sm leading-relaxed text-[#aab2c7]">Tes voitures, leurs rappels d'entretien, et l'anti-arnaque à portée de main.</p>
+        </div>
       </div>
 
       {/* Daily tools */}
-      <div className="mb-6 grid grid-cols-3 gap-2">
-        <QuickTile href="/diagnostic" icon={Stethoscope} label="Diagnostic" />
-        <QuickTile href="/devis" icon={ReceiptText} label="Devis" />
-        <QuickTile href="/repair-estimate" icon={Wrench} label="Prix" />
+      <div className="mb-6 grid grid-cols-3 gap-2.5">
+        <QuickTile href="/diagnostic" icon={Stethoscope} label="Diagnostic" tone="red" />
+        <QuickTile href="/devis" icon={ReceiptText} label="Devis" tone="orange" />
+        <QuickTile href="/repair-estimate" icon={Wrench} label="Prix" tone="blue" />
       </div>
 
       {/* Vehicles */}
@@ -85,10 +93,10 @@ export function GarageClient({
           const rs = (remindersByVehicle.get(v.id) ?? []).filter((r) => r.status === "pending");
           const title = v.nickname || [v.make, v.model].filter(Boolean).join(" ") || "Véhicule";
           return (
-            <div key={v.id} className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
+            <Card key={v.id} className="p-4">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
-                  <span className="flex size-11 items-center justify-center rounded-xl bg-[rgba(229,9,20,0.08)] text-[#E50914]"><Car className="size-6" /></span>
+                  <IconChip icon={Car} tone="red" size={46} />
                   <div>
                     <p className="flex items-center gap-1.5 font-extrabold text-[#111827]">
                       {title} {v.is_primary && <Star className="size-3.5 fill-amber-400 text-amber-400" />}
@@ -105,7 +113,7 @@ export function GarageClient({
 
               {/* Reminders */}
               <div className="mt-3 border-t border-[#F1F2F4] pt-3">
-                <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#9AA3AF]">
+                <p className="mb-2 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#9AA3AF]">
                   <Bell className="size-3.5" /> Rappels d'entretien
                 </p>
                 {rs.length === 0 ? (
@@ -113,22 +121,22 @@ export function GarageClient({
                 ) : (
                   <ul className="space-y-2">
                     {rs.map((r) => (
-                      <li key={r.id} className="flex items-start justify-between gap-2 rounded-xl bg-[#F7F8FA] p-3">
+                      <li key={r.id} className="flex items-start justify-between gap-2 rounded-2xl border border-[#edeff3] bg-gradient-to-b from-[#f8f9fb] to-[#f1f3f7] p-3">
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[#111827]">{r.title || TYPE_LABEL[r.type]}</p>
+                          <p className="text-sm font-bold text-[#111827]">{r.title || TYPE_LABEL[r.type]}</p>
                           {r.note && <p className="text-xs text-[#6B7280]">{r.note}</p>}
                           {r.due_mileage != null && <p className="text-xs text-[#9AA3AF]">≈ à {r.due_mileage.toLocaleString("fr-FR")} km</p>}
                         </div>
                         <div className="flex shrink-0 gap-1">
-                          <button onClick={() => setReminderStatus(r.id, "done")} aria-label="Fait" className="flex size-8 items-center justify-center rounded-lg bg-risk-low/10 text-risk-low"><Check className="size-4" /></button>
-                          <button onClick={() => setReminderStatus(r.id, "dismissed")} aria-label="Ignorer" className="flex size-8 items-center justify-center rounded-lg bg-[#ECEDEF] text-[#6B7280]"><X className="size-4" /></button>
+                          <button onClick={() => setReminderStatus(r.id, "done")} aria-label="Fait" className="flex size-8 items-center justify-center rounded-xl bg-risk-low/10 text-risk-low"><Check className="size-4" /></button>
+                          <button onClick={() => setReminderStatus(r.id, "dismissed")} aria-label="Ignorer" className="flex size-8 items-center justify-center rounded-xl bg-[#ECEDEF] text-[#6B7280]"><X className="size-4" /></button>
                         </div>
                       </li>
                     ))}
                   </ul>
                 )}
               </div>
-            </div>
+            </Card>
           );
         })}
       </div>
@@ -137,7 +145,7 @@ export function GarageClient({
       {adding ? (
         <AddVehicleForm busy={busy} onCancel={() => setAdding(false)} onSubmit={addVehicle} canCancel={vehicles.length > 0} />
       ) : (
-        <button onClick={() => setAdding(true)} className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#D1D5DB] font-semibold text-[#6B7280]">
+        <button onClick={() => setAdding(true)} className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[#c7ccd6] bg-white/60 font-bold text-[#6B7280]">
           <Plus className="size-5" /> Ajouter un véhicule
         </button>
       )}
@@ -145,10 +153,12 @@ export function GarageClient({
   );
 }
 
-function QuickTile({ href, icon: Icon, label }: { href: string; icon: React.ComponentType<{ className?: string }>; label: string }) {
+function QuickTile({ href, icon, label, tone }: { href: string; icon: React.ComponentType<{ className?: string }>; label: string; tone: "red" | "orange" | "blue" }) {
   return (
-    <Link href={href} className="flex flex-col items-center gap-1 rounded-2xl border border-[#E5E7EB] bg-white py-3 text-xs font-semibold text-[#111827] hover:bg-secondary">
-      <Icon className="size-5 text-[#E50914]" /> {label}
+    <Link href={href}>
+      <Card className="flex flex-col items-center gap-2 py-3.5 text-xs font-bold text-[#111827] transition-transform active:scale-[0.98]">
+        <IconChip icon={icon} tone={tone} size={38} /> {label}
+      </Card>
     </Link>
   );
 }
@@ -163,21 +173,20 @@ function AddVehicleForm({
     nickname: "", make: "", model: "", year: "", fuel_type: "",
     mileage: "", region: "ville", garage_type: "independant", is_primary: false,
   });
-  const field = "h-11 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 text-base";
   const set = (k: string, v: unknown) => setF((s) => ({ ...s, [k]: v }));
 
   return (
-    <div className="mt-4 space-y-3 rounded-2xl border border-[#E5E7EB] bg-white p-4">
-      <p className="font-bold text-[#111827]">Nouveau véhicule</p>
-      <input className={field} placeholder="Surnom (ex. « Ma Clio »)" value={f.nickname} onChange={(e) => set("nickname", e.target.value)} />
+    <Card className="mt-4 space-y-3 p-4">
+      <p className="font-extrabold text-[#111827]">Nouveau véhicule</p>
+      <input className={fieldClass} placeholder="Surnom (ex. « Ma Clio »)" value={f.nickname} onChange={(e) => set("nickname", e.target.value)} />
       <div className="grid grid-cols-2 gap-2">
-        <input className={field} placeholder="Marque" value={f.make} onChange={(e) => set("make", e.target.value)} />
-        <input className={field} placeholder="Modèle" value={f.model} onChange={(e) => set("model", e.target.value)} />
+        <input className={fieldClass} placeholder="Marque" value={f.make} onChange={(e) => set("make", e.target.value)} />
+        <input className={fieldClass} placeholder="Modèle" value={f.model} onChange={(e) => set("model", e.target.value)} />
       </div>
       <div className="grid grid-cols-3 gap-2">
-        <input className={field} placeholder="Année" inputMode="numeric" value={f.year} onChange={(e) => set("year", e.target.value)} />
-        <input className={field} placeholder="Km" inputMode="numeric" value={f.mileage} onChange={(e) => set("mileage", e.target.value)} />
-        <select className={field} value={f.fuel_type} onChange={(e) => set("fuel_type", e.target.value)}>
+        <input className={fieldClass} placeholder="Année" inputMode="numeric" value={f.year} onChange={(e) => set("year", e.target.value)} />
+        <input className={fieldClass} placeholder="Km" inputMode="numeric" value={f.mileage} onChange={(e) => set("mileage", e.target.value)} />
+        <select className={fieldClass} value={f.fuel_type} onChange={(e) => set("fuel_type", e.target.value)}>
           <option value="">Carburant</option>
           <option value="essence">Essence</option>
           <option value="diesel">Diesel</option>
@@ -187,10 +196,10 @@ function AddVehicleForm({
         </select>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <select className={field} value={f.region} onChange={(e) => set("region", e.target.value)}>
+        <select className={fieldClass} value={f.region} onChange={(e) => set("region", e.target.value)}>
           {(Object.keys(REGION_LABEL) as Region[]).map((k) => <option key={k} value={k}>{REGION_LABEL[k].fr}</option>)}
         </select>
-        <select className={field} value={f.garage_type} onChange={(e) => set("garage_type", e.target.value)}>
+        <select className={fieldClass} value={f.garage_type} onChange={(e) => set("garage_type", e.target.value)}>
           {(Object.keys(GARAGE_LABEL) as GarageType[]).map((k) => <option key={k} value={k}>{GARAGE_LABEL[k].fr}</option>)}
         </select>
       </div>
@@ -198,11 +207,11 @@ function AddVehicleForm({
         <input type="checkbox" checked={f.is_primary} onChange={(e) => set("is_primary", e.target.checked)} /> Véhicule principal
       </label>
       <div className="flex gap-2">
-        <button disabled={busy} onClick={() => onSubmit(f)} className="flex h-11 flex-1 items-center justify-center rounded-xl font-semibold text-white disabled:opacity-60" style={{ backgroundImage: "linear-gradient(90deg,#FF2A2A,#E50914)" }}>
+        <GradientButton tone="red" disabled={busy} onClick={() => onSubmit(f)} className="h-12 flex-1">
           {busy ? "Ajout…" : "Enregistrer"}
-        </button>
-        {canCancel && <button onClick={onCancel} className="h-11 rounded-xl border border-[#E5E7EB] px-4 font-semibold text-[#6B7280]">Annuler</button>}
+        </GradientButton>
+        {canCancel && <button onClick={onCancel} className="h-12 rounded-2xl border border-[#E5E7EB] bg-white px-4 font-bold text-[#6B7280]">Annuler</button>}
       </div>
-    </div>
+    </Card>
   );
 }

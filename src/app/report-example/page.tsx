@@ -93,63 +93,68 @@ export default async function ReportExamplePage({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-3xl px-5 py-8">
-        {/* Intro */}
-        <div className="mb-6 text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
+      {/* Hero */}
+      <div
+        className="relative overflow-hidden text-white"
+        style={{ backgroundImage: "radial-gradient(120% 80% at 50% 0%, rgba(45,212,191,0.28) 0%, rgba(45,212,191,0) 55%), linear-gradient(165deg,#1d2440 0%,#0e1322 72%)" }}
+      >
+        <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)", backgroundSize: "22px 22px" }} />
+        <div className="relative mx-auto w-full max-w-3xl px-5 pt-12 pb-20 text-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold text-[#5eead4]" style={{ background: "rgba(45,212,191,0.14)", border: "1px solid rgba(45,212,191,0.35)" }}>
             <Sparkles className="size-3.5" aria-hidden /> {t(locale, "example.badge")}
           </span>
-          <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-foreground">
-            {t(locale, "example.title")}
-          </h1>
-          <p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">
-            {t(locale, "example.subtitle")}
-          </p>
+          <h1 className="mt-4 text-[30px] font-extrabold leading-[1.1] text-white">{t(locale, "example.title")}</h1>
+          <p className="mx-auto mt-2.5 max-w-xl text-[15px] leading-relaxed text-[#aab2c7]">{t(locale, "example.subtitle")}</p>
         </div>
+      </div>
 
-        {/* Scenario switcher */}
-        <div className="mb-6 flex flex-wrap justify-center gap-2">
-          {chips.map((c) => {
-            const active = (scenario ?? "") === c.id;
-            return (
-              <Link
-                key={c.id || "clean"}
-                href={href(c.id, locale)}
-                className={
-                  "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors " +
-                  (active
-                    ? "border-[#E50914] bg-[rgba(229,9,20,0.06)] text-[#E50914]"
-                    : "border-[#E5E7EB] text-muted-foreground hover:bg-secondary")
-                }
-              >
-                {c.label}
-              </Link>
-            );
-          })}
-        </div>
+      <main className="relative -mt-11 rounded-t-[30px] bg-background shadow-[0_-14px_30px_rgba(0,0,0,0.10)]">
+        <div className="mx-auto w-full max-w-3xl px-5 pb-16 pt-6">
+          <div className="mx-auto mb-5 h-1.5 w-10 rounded-full bg-[#d7dae1]" />
+          {/* Scenario switcher */}
+          <div className="mb-6 flex flex-wrap justify-center gap-2">
+            {chips.map((c) => {
+              const active = (scenario ?? "") === c.id;
+              return (
+                <Link
+                  key={c.id || "clean"}
+                  href={href(c.id, locale)}
+                  className={
+                    "rounded-full border px-3.5 py-2 text-xs font-bold transition-colors " +
+                    (active
+                      ? "border-[#E50914] bg-[rgba(229,9,20,0.06)] text-[#E50914] shadow-[0_4px_12px_rgba(229,9,20,0.15)]"
+                      : "border-[#E5E7EB] bg-white text-muted-foreground hover:bg-secondary")
+                  }
+                >
+                  {c.label}
+                </Link>
+              );
+            })}
+          </div>
 
-        {/* Sample notice */}
-        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-300/60 bg-amber-50 p-4">
-          <ShieldCheck className="mt-0.5 size-5 shrink-0 text-amber-600" aria-hidden />
-          <p className="text-sm text-amber-900">{t(locale, "example.notice")}</p>
-        </div>
+          {/* Sample notice */}
+          <div className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-300/50 bg-gradient-to-br from-amber-50 to-[#fff8ec] p-4">
+            <ShieldCheck className="mt-0.5 size-5 shrink-0 text-amber-500" aria-hidden />
+            <p className="text-sm text-amber-900">{t(locale, "example.notice")}</p>
+          </div>
 
-        {/* The report (labels + data both in the chosen locale) */}
-        <I18nProvider locale={locale}>
-          <ReportPreview report={report} />
-        </I18nProvider>
+          {/* The report (labels + data both in the chosen locale) */}
+          <I18nProvider locale={locale}>
+            <ReportPreview report={report} />
+          </I18nProvider>
 
-        {/* Closing CTA */}
-        <div className="mt-10 flex flex-col items-center gap-3 rounded-3xl border bg-muted/30 p-8 text-center">
-          <h2 className="text-xl font-bold text-foreground">{t(locale, "example.ctaTitle")}</h2>
-          <p className="max-w-md text-sm text-muted-foreground">{t(locale, "example.ctaBody")}</p>
-          <Link
-            href={startHref}
-            className="mt-1 inline-flex h-14 items-center justify-center gap-2 rounded-2xl px-8 text-base font-semibold text-white shadow-[0_16px_40px_rgba(229,9,20,0.4)] transition-transform hover:scale-[1.02]"
-            style={{ backgroundImage: RED_GRADIENT }}
-          >
-            <ScanLine className="size-5" aria-hidden /> {t(locale, "example.cta")}
-          </Link>
+          {/* Closing CTA */}
+          <div className="mt-10 flex flex-col items-center gap-3 rounded-3xl border border-[#edeff3] bg-white p-8 text-center shadow-[0_10px_30px_rgba(17,24,39,0.07)]">
+            <h2 className="text-xl font-extrabold text-foreground">{t(locale, "example.ctaTitle")}</h2>
+            <p className="max-w-md text-sm text-muted-foreground">{t(locale, "example.ctaBody")}</p>
+            <Link
+              href={startHref}
+              className="mt-1 inline-flex h-14 items-center justify-center gap-2 rounded-2xl px-8 text-base font-extrabold text-white shadow-[0_16px_40px_rgba(229,9,20,0.4)] transition-transform hover:scale-[1.02]"
+              style={{ backgroundImage: RED_GRADIENT }}
+            >
+              <ScanLine className="size-5" aria-hidden /> {t(locale, "example.cta")}
+            </Link>
+          </div>
         </div>
       </main>
     </div>

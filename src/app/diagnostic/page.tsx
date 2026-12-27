@@ -7,6 +7,7 @@ import { REGION_LABEL, GARAGE_LABEL, type Region, type GarageType } from "@/lib/
 import { DailyToolGate } from "@/components/daily-tool-gate";
 import { ScoreGauge } from "@/components/yuka/score-gauge";
 import { diagnosisScore, scoreColor, severityColor } from "@/lib/ui/score";
+import { Screen, Hero, Sheet, Card, GradientButton, fieldClass } from "@/components/yuka/kit";
 
 type Mode = "symptom" | "audio" | "photo";
 
@@ -73,8 +74,6 @@ function DiagnosticInner() {
   const photoRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLInputElement>(null);
 
-  const field = "h-11 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 text-base";
-
   async function send(payload: Record<string, unknown>) {
     setLoading(true);
     setError(null);
@@ -126,82 +125,78 @@ function DiagnosticInner() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F8FA]">
-      <div className="mx-auto w-full max-w-xl px-5 py-8">
-        <div className="mb-5 text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(229,9,20,0.08)] px-3 py-1 text-xs font-semibold text-[#E50914]">
-            <Stethoscope className="size-3.5" /> Diagnostic
-          </span>
-          <h1 className="mt-3 text-2xl font-extrabold text-[#111827]">Que se passe-t-il avec ta voiture&nbsp;?</h1>
-          <p className="mt-1 text-sm text-[#6B7280]">Sache ce qu'elle a — et le juste prix — avant d'aller au garage.</p>
-        </div>
-
+    <Screen>
+      <Hero
+        glow="#FF2A2A"
+        badge={{ icon: Stethoscope, label: "Diagnostic" }}
+        title={<>Que se passe-t-il<br />avec ta voiture&nbsp;?</>}
+        subtitle="Sache ce qu'elle a — et le juste prix — avant d'aller au garage."
+      />
+      <Sheet>
         {/* Vehicle */}
-        <div className="mb-3 grid grid-cols-3 gap-2">
-          <input className={field} placeholder="Marque" value={make} onChange={(e) => setMake(e.target.value)} />
-          <input className={field} placeholder="Modèle" value={model} onChange={(e) => setModel(e.target.value)} />
-          <input className={field} placeholder="Année" inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value)} />
-        </div>
-        <div className="mb-4 grid grid-cols-2 gap-2">
-          <select className={field} value={region} onChange={(e) => setRegion(e.target.value as Region)}>
-            {(Object.keys(REGION_LABEL) as Region[]).map((k) => <option key={k} value={k}>{REGION_LABEL[k].fr}</option>)}
-          </select>
-          <select className={field} value={garageType} onChange={(e) => setGarageType(e.target.value as GarageType)}>
-            {(Object.keys(GARAGE_LABEL) as GarageType[]).map((k) => <option key={k} value={k}>{GARAGE_LABEL[k].fr}</option>)}
-          </select>
-        </div>
+        <Card className="mb-4 space-y-2 p-4">
+          <div className="grid grid-cols-3 gap-2">
+            <input className={fieldClass} placeholder="Marque" value={make} onChange={(e) => setMake(e.target.value)} />
+            <input className={fieldClass} placeholder="Modèle" value={model} onChange={(e) => setModel(e.target.value)} />
+            <input className={fieldClass} placeholder="Année" inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value)} />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <select className={fieldClass} value={region} onChange={(e) => setRegion(e.target.value as Region)}>
+              {(Object.keys(REGION_LABEL) as Region[]).map((k) => <option key={k} value={k}>{REGION_LABEL[k].fr}</option>)}
+            </select>
+            <select className={fieldClass} value={garageType} onChange={(e) => setGarageType(e.target.value as GarageType)}>
+              {(Object.keys(GARAGE_LABEL) as GarageType[]).map((k) => <option key={k} value={k}>{GARAGE_LABEL[k].fr}</option>)}
+            </select>
+          </div>
+        </Card>
 
         {/* Mode tabs */}
-        <div className="mb-4 grid grid-cols-3 gap-1 rounded-xl bg-[#ECEDEF] p-1 text-sm font-semibold">
+        <div className="mb-4 grid grid-cols-3 gap-1 rounded-2xl bg-[#e4e7ee] p-1 text-sm font-bold">
           {([["symptom", "📝 Symptôme"], ["audio", "🎙️ Bruit"], ["photo", "💡 Voyant"]] as [Mode, string][]).map(([m, label]) => (
             <button key={m} onClick={() => { setMode(m); setResult(null); setError(null); }}
-              className={"rounded-lg py-2 " + (mode === m ? "bg-white text-[#111827] shadow-sm" : "text-[#6B7280]")}>
+              className={"rounded-xl py-2.5 transition " + (mode === m ? "bg-white text-[#111827] shadow-[0_4px_12px_rgba(17,24,39,0.1)]" : "text-[#6B7280]")}>
               {label}
             </button>
           ))}
         </div>
 
         {/* Entry */}
-        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
+        <Card className="p-4">
           {mode === "symptom" && (
-            <div className="grid grid-cols-1 gap-2">
+            <div className="grid grid-cols-1 gap-2.5">
               {SYMPTOMS.map((s) => (
                 <button key={s.code} disabled={loading} onClick={() => send({ mode: "symptom", symptomCode: s.code })}
-                  className="flex items-center gap-3 rounded-xl border border-[#E5E7EB] p-3 text-left text-sm hover:bg-secondary disabled:opacity-50">
-                  <span className="text-xl">{s.emoji}</span>
-                  <span className="font-medium text-[#111827]">{s.label.fr}</span>
+                  className="flex items-center gap-3 rounded-2xl border border-[#edeff3] bg-white p-3 text-left text-sm shadow-[0_2px_8px_rgba(17,24,39,0.04)] transition active:scale-[0.99] hover:border-[#dfe3ea] disabled:opacity-50">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#f3f5f9] text-xl">{s.emoji}</span>
+                  <span className="font-bold text-[#111827]">{s.label.fr}</span>
                 </button>
               ))}
             </div>
           )}
 
           {mode === "audio" && (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <p className="text-sm text-[#6B7280]">Enregistre le bruit (démarrage / ralenti), ou importe un fichier.</p>
               <input ref={audioRef} type="file" accept="audio/*,video/*" hidden onChange={(e) => onFile(e, "audio")} />
               {recording ? (
-                <button onClick={stopRec} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#E50914] font-semibold text-white">
-                  <Square className="size-5" /> Arrêter l'enregistrement
-                </button>
+                <GradientButton tone="red" onClick={stopRec}><Square className="size-5" /> Arrêter l'enregistrement</GradientButton>
               ) : (
-                <button onClick={startRec} disabled={loading} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#111827] font-semibold text-white disabled:opacity-50">
-                  <Mic className="size-5" /> Enregistrer le bruit
-                </button>
+                <GradientButton tone="dark" onClick={startRec} disabled={loading}><Mic className="size-5" /> Enregistrer le bruit</GradientButton>
               )}
-              <button onClick={() => audioRef.current?.click()} className="w-full py-2 text-sm font-medium text-[#6B7280]">Importer un fichier audio</button>
+              <button onClick={() => audioRef.current?.click()} className="w-full py-2 text-sm font-semibold text-[#6B7280]">Importer un fichier audio</button>
             </div>
           )}
 
           {mode === "photo" && (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <p className="text-sm text-[#6B7280]">Prends en photo le voyant au tableau de bord (ou la zone concernée).</p>
               <input ref={photoRef} type="file" accept="image/*" hidden onChange={(e) => onFile(e, "photo")} />
-              <button onClick={() => photoRef.current?.click()} disabled={loading} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#111827] font-semibold text-white disabled:opacity-50">
+              <GradientButton tone="dark" onClick={() => photoRef.current?.click()} disabled={loading}>
                 <Camera className="size-5" /> Prendre / importer une photo
-              </button>
+              </GradientButton>
             </div>
           )}
-        </div>
+        </Card>
 
         {loading && (
           <div className="mt-5 flex items-center justify-center gap-2 text-[#6B7280]">
@@ -218,50 +213,60 @@ function DiagnosticInner() {
           const veh = [make, model, year].filter(Boolean).join(" ");
           return (
             <div className="mt-6 space-y-3">
-              {/* Score gauge */}
-              <div className="rounded-3xl border border-[#E5E7EB] bg-white p-5">
-                <ScoreGauge score={sc} label={col.label} sublabel={veh || undefined} />
+              {/* Score gauge — dark glow card */}
+              <div
+                className="relative overflow-hidden rounded-[26px] p-5 text-center"
+                style={{ backgroundImage: `radial-gradient(120% 90% at 50% 0%, ${col.main}3a 0%, ${col.main}00 60%), linear-gradient(165deg,#1d2440,#0e1322)` }}
+              >
+                {veh && <p className="mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#aab2c7]">{veh}</p>}
+                <div className="flex justify-center">
+                  <ScoreGauge score={sc} label={col.label} />
+                </div>
               </div>
 
               {/* Causes */}
-              {result.causes.map((c, i) => (
-                <div key={i} className="rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-[0_6px_20px_rgba(0,0,0,0.05)]">
-                  <div className="flex items-center gap-3">
-                    <span className="size-3 shrink-0 rounded-full" style={{ background: severityColor(c.severity) }} />
-                    <div className="min-w-0 flex-1">
-                      {i === 0 && <p className="text-[11px] font-bold uppercase tracking-wide text-[#8a909a]">Cause la plus probable</p>}
-                      <h3 className="font-extrabold text-[#111827]">{c.label}</h3>
-                    </div>
-                    <span className="shrink-0 rounded-full px-2.5 py-1 text-xs font-bold" style={{ background: scoreColor(diagnosisScore(c.severity, c.urgency)).soft, color: severityColor(c.severity) }}>
-                      {LIKELIHOOD[c.likelihood]}
-                    </span>
-                  </div>
-                  <p className={"ml-6 mt-1 text-xs font-semibold " + (URGENCY[c.urgency]?.c ?? "")}>{URGENCY[c.urgency]?.t}</p>
-                  <p className="ml-6 mt-1 text-sm text-[#6B7280]">{c.explanation}</p>
-                  {c.estimate && (
-                    <div className="ml-6 mt-3 flex items-center justify-between rounded-xl bg-[#F6F7F9] p-3">
-                      <div>
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#8a909a]">Prix juste estimé</p>
-                        <p className="text-xl font-extrabold text-[#111827]">{eur(c.estimate.total.low)} – {eur(c.estimate.total.high)}</p>
-                        <p className="text-[11px] text-[#9AA3AF]">MO {c.estimate.labor.hours} h × {eur(c.estimate.labor.rate)}/h · ⚠️ vigilance &gt; {eur(c.estimate.overchargeThreshold)}</p>
+              {result.causes.map((c, i) => {
+                const sev = severityColor(c.severity);
+                return (
+                  <Card key={i} className="p-4">
+                    <div className="flex items-center gap-3">
+                      <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] text-white" style={{ backgroundImage: `linear-gradient(135deg,${sev}, ${sev}cc)`, boxShadow: `0 8px 20px ${sev}55` }}>
+                        <Stethoscope className="size-5" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        {i === 0 && <p className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#9aa3af]">Cause la plus probable</p>}
+                        <h3 className="font-extrabold text-[#111827]">{c.label}</h3>
                       </div>
-                      <span className="text-2xl">🔧</span>
+                      <span className="shrink-0 rounded-full px-2.5 py-1 text-xs font-extrabold" style={{ background: scoreColor(diagnosisScore(c.severity, c.urgency)).soft, color: sev }}>
+                        {LIKELIHOOD[c.likelihood]}
+                      </span>
                     </div>
-                  )}
-                </div>
-              ))}
+                    <p className={"mt-2.5 text-xs font-bold " + (URGENCY[c.urgency]?.c ?? "")}>{URGENCY[c.urgency]?.t}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-[#6B7280]">{c.explanation}</p>
+                    {c.estimate && (
+                      <div className="mt-3 flex items-center justify-between rounded-2xl border border-[#edeff3] bg-gradient-to-b from-[#f8f9fb] to-[#f1f3f7] p-3.5">
+                        <div>
+                          <p className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#9aa3af]">Prix juste estimé</p>
+                          <p className="text-xl font-extrabold text-[#111827]">{eur(c.estimate.total.low)} – {eur(c.estimate.total.high)}</p>
+                          <p className="text-[11px] text-[#9AA3AF]">MO {c.estimate.labor.hours} h × {eur(c.estimate.labor.rate)}/h · ⚠️ vigilance &gt; {eur(c.estimate.overchargeThreshold)}</p>
+                        </div>
+                        <span className="text-2xl">🔧</span>
+                      </div>
+                    )}
+                  </Card>
+                );
+              })}
 
-              <button onClick={() => { setResult(null); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-                className="mx-auto mt-2 flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-extrabold text-white shadow-[0_12px_30px_rgba(18,161,80,.35)]"
-                style={{ backgroundImage: "linear-gradient(90deg,#17c964,#12a150)" }}>
+              <GradientButton tone="dark" className="mt-2" style={{ backgroundImage: "linear-gradient(135deg,#2ee07f,#12a150)", boxShadow: "0 16px 34px rgba(18,161,80,.38)" }}
+                onClick={() => { setResult(null); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
                 ⟳ Diagnostiquer un autre problème
-              </button>
+              </GradientButton>
 
               <p className="px-1 pt-1 text-center text-[11px] leading-relaxed text-[#9AA3AF]">{result.disclaimer}</p>
             </div>
           );
         })()}
-      </div>
-    </div>
+      </Sheet>
+    </Screen>
   );
 }
