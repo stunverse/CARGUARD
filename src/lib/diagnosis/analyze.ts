@@ -1,0 +1,127 @@
+// =====================================================================
+// CarGuard AI — Diagnosis engine
+//   • symptom → rule-based causes + inline repair prices (instant)
+//   • audio / photo → Gemini analysis → causes + price for the top repair
+// Output is a single DiagnosisResult shape the UI can render uniformly.
+// =====================================================================
+
+import {
+  findSymptom,
+  type CauseSeverity,
+  type Likelihood,
+  type Urgency,
+} from "./symptoms";
+import {
+  estimateRepair,
+  estimateRepairAI,
+  type EstimateInput,
+  type RepairEstimate,
+} from "@/lib/repair/pricing";
+import { isMediaConfigured, runStructuredMedia } from "@/lib/ai/client";
+
+export interface DiagnosisCause {
+  label: string;
+  likelihood: Likelihood;
+  severity: CauseSeverity;
+  urgency: Urgency;
+  explanation: string;
+  estimate?: RepairEstimate | null;
+}
+
+export interface DiagnosisResult {
+  summary: string;
+  causes: DiagnosisCause[];
+  disclaimer: string;
+  source: "symptom" | "ai";
+}
+
+const DIAG_DISCLAIMER = {
+  fr: "Pré-diagnostic indicatif basé sur ce que tu as fourni. Ce n'est pas un diagnostic certifié : fais confirmer par un professionnel avant toute réparation.",
+  en: "Indicative pre-diagnosis based on what you provided. Not a certified diagnosis: have a professional confirm before any repair.",
+};
+
+// ---- Rule-based symptom path ---------------------------------------
+export function diagnoseSymptom(code: string, input: EstimateInput): DiagnosisResult | null {
+  const s = findSymptom(code);
+  if (!s) return null;
+  const locale = input.locale ?? "fr";
+  const causes: DiagnosisCause[] = s.causes.map((c) => ({
+    label: c.label[locale],
+    likelihood: c.likelihood,
+    severity: c.severity,
+    urgency: c.urgency,
+    explanation: c.explanation[locale],
+    estimate: c.operationCode ? estimateRepair(c.operationCode, input) : null,
+  }));
+  const summary =
+    locale === "fr"
+      ? `Symptôme : « ${s.label.fr} ». Voici les causes les plus probables, de la plus fréquente à la moins fréquente, avec le prix juste pour réparer.`
+      : `Symptom: "${s.label.en}". Here are the most likely causes, most to least frequent, with the fair repair price.`;
+  return { summary, causes, disclaimer: DIAG_DISCLAIMER[locale], source: "symptom" };
+}
+
+// ---- AI media path (audio / photo) ---------------------------------
+const toLikelihood = (v: string): Likelihood =>
+  /high|élev|fort/i.test(v) ? "high" : /low|faible/i.test(v) ? "low" : "medium";
+const toSeverity = (v: string): CauseSeverity =>
+  /critical|critique/i.test(v) ? "critical" : /high|élev/i.test(v) ? "high" : /low|faible/i.test(v) ? "low" : "moderate";
+const toUrgency = (v: string): Urgency =>
+  /stop|arrêt|immédiat/i.test(v) ? "stop" : /ok|normal|aucun/i.test(v) ? "ok" : "soon";
+
+export async function diagnoseMedia(params: {
+  base64: string;
+  mimeType: string;
+  kind: "audio" | "photo";
+  input: EstimateInput;
+}): Promise<DiagnosisResult | null> {
+  const { base64, mimeType, kind, input } = params;
+  if (!isMediaConfigured() || !base64) return null;
+  const locale = input.locale ?? "fr";
+  const fr = locale === "fr";
+  try {
+    const data = await runStructuredMedia<{
+      summary: string;
+      causes: { label: string; likelihood: string; severity: string; urgency: string; explanation: string }[];
+      suggested_repair: string;
+    }>({
+      system:
+        "You are CarGuard, a cautious automotive fault assistant for a car owner in France. Be prudent and non-diagnostic ('possible', 'may suggest'). Base everything ONLY on the provided media. Output STRICT JSON only.",
+      userText: `${kind === "audio"
+        ? "Listen to this recording of a car (engine sound / noise)."
+        : "Look at this photo from a car (dashboard warning light, engine bay, leak or defect)."} Vehicle: ${[input.year, input.make, input.model].filter(Boolean).join(" ")}.
+Identify the most likely causes of the problem and the single most likely repair.
+Return JSON exactly (labels/explanations ${fr ? "in French" : "in English"}):
+{
+ "summary": string,
+ "causes": [{ "label": string, "likelihood": "high|medium|low", "severity": "low|moderate|high|critical", "urgency": "ok|soon|stop", "explanation": string }],
+ "suggested_repair": string
+}`,
+      base64,
+      mimeType,
+    });
+
+    const causes: DiagnosisCause[] = (data.causes ?? []).slice(0, 4).map((c) => ({
+      label: c.label,
+      likelihood: toLikelihood(c.likelihood ?? ""),
+      severity: toSeverity(c.severity ?? ""),
+      urgency: toUrgency(c.urgency ?? ""),
+      explanation: c.explanation ?? "",
+      estimate: null,
+    }));
+
+    // Price the most likely repair.
+    if (data.suggested_repair && causes[0]) {
+      causes[0].estimate = await estimateRepairAI(data.suggested_repair, input);
+    }
+
+    return {
+      summary: data.summary ?? "",
+      causes,
+      disclaimer: DIAG_DISCLAIMER[locale],
+      source: "ai",
+    };
+  } catch (err) {
+    console.error("diagnoseMedia failed:", err);
+    return null;
+  }
+}

@@ -46,6 +46,7 @@ export const REPAIR_OPERATIONS: RepairOperation[] = [
   // ---- Entretien ----
   { code: "vidange", label: { fr: "Vidange + filtre à huile", en: "Oil + filter service" }, category: "entretien", laborHours: 0.6, partLow: 45, partHigh: 95, oemFactor: 1.3 },
   { code: "filtres_entretien", label: { fr: "Filtres (air, habitacle, carburant)", en: "Filters (air, cabin, fuel)" }, category: "entretien", laborHours: 0.8, partLow: 40, partHigh: 110, oemFactor: 1.4 },
+  { code: "courroie_accessoire", label: { fr: "Courroie d'accessoires", en: "Accessory belt" }, category: "entretien", laborHours: 0.8, partLow: 25, partHigh: 70, oemFactor: 1.5 },
   // ---- Freinage ----
   { code: "plaquettes_av", label: { fr: "Plaquettes de frein avant", en: "Front brake pads" }, category: "freinage", laborHours: 0.8, partLow: 35, partHigh: 75, oemFactor: 1.8 },
   { code: "disques_plaquettes_av", label: { fr: "Disques + plaquettes avant", en: "Front discs + pads" }, category: "freinage", laborHours: 1.3, partLow: 95, partHigh: 190, oemFactor: 1.8 },
