@@ -75,6 +75,33 @@ When you redeploy the web app, mobile users get the update instantly (the shell
 loads the live site) — you only resubmit a native build when you change native
 config, icons, permissions, or plugins.
 
+## Native plugins
+
+Capacitor plugins are plain npm dependencies; `npm install` + `npm run cap:sync`
+is all that's needed to pull them into the generated `ios/` and `android/`
+projects (there's nothing to wire up by hand).
+
+| Plugin | Used for | Notes |
+| --- | --- | --- |
+| `@capacitor/haptics` | Tactile feedback (`src/lib/haptic.ts`) | Fires the real Taptic Engine (iOS) / vibrator (Android) on primary taps and a success buzz when an analysis completes. |
+
+**Haptics behaviour by surface** — the `haptic()` / `hapticSuccess()` helpers
+detect the platform at runtime:
+
+- **Native app build** → the system haptic engine, via `@capacitor/haptics`
+  (lazy-imported, so web bundles stay lean). This only activates once the plugin
+  is in the native build, i.e. **after the next `npm run cap:sync`**.
+- **Web / PWA / Android WebView** → the Web Vibration API fallback. Already live
+  on the deployed site; a silent no-op on iOS Safari (which has no Vibration API).
+
+So: the web experience needs no action, but to get real on-device haptics in the
+store builds, run `npm run cap:sync` and resubmit (the plugin counts as a native
+change).
+
+> **Pull-to-refresh** (`src/components/mobile/pull-to-refresh.tsx`) is pure web
+> (touch events + `router.refresh()`), so it works in the WebView with **no
+> native plugin and no resubmit** — it ships with every web deploy.
+
 ## App identity
 
 - Bundle / application id: `ai.carguard.app` (change in `capacitor.config.ts`).
