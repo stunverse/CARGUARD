@@ -9,6 +9,8 @@ import { ScoreGauge } from "@/components/yuka/score-gauge";
 import { diagnosisScore, scoreColor, severityColor } from "@/lib/ui/score";
 import { Screen, Hero, Sheet, Card, GradientButton, fieldClass } from "@/components/yuka/kit";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
+import { PartsFinder } from "@/components/yuka/parts-finder";
+import { termsForLabel } from "@/lib/parts/retailers";
 
 type Mode = "symptom" | "audio" | "photo";
 
@@ -262,6 +264,14 @@ function DiagnosticInner() {
                         </div>
                         <span className="text-2xl">🔧</span>
                       </div>
+                    )}
+                    {c.estimate && (
+                      <PartsFinder
+                        className="mt-3"
+                        vehicle={{ make, model, year }}
+                        part={c.estimate.part}
+                        terms={termsForLabel(c.label)}
+                      />
                     )}
                   </Card>
                 );

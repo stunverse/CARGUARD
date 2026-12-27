@@ -18,6 +18,8 @@ import {
 import { DailyToolGate } from "@/components/daily-tool-gate";
 import { Screen, Hero, Sheet, Card, IconChip, GradientButton, fieldClass } from "@/components/yuka/kit";
 import { VehicleIdentifier } from "@/components/yuka/vehicle-identifier";
+import { PartsFinder } from "@/components/yuka/parts-finder";
+import { termsForOperation } from "@/lib/parts/retailers";
 
 interface Estimate {
   operation: string;
@@ -183,6 +185,13 @@ function RepairEstimateInner() {
                   Au-dessus de <strong>{eur(est.overchargeThreshold)}</strong>, demande un devis détaillé et compare — c'est le seuil de vigilance.
                 </p>
               </div>
+
+              <PartsFinder
+                className="mt-4"
+                vehicle={{ make, model, year }}
+                part={est.part}
+                terms={est.source === "ai" ? { en: est.operation, fr: est.operation } : (termsForOperation(operationCode) ?? { en: est.operation, fr: est.operation })}
+              />
 
               {est.note && <p className="mt-3 text-xs text-[#6B7280]">ℹ️ {est.note}</p>}
               <p className="mt-3 text-[11px] leading-relaxed text-[#9AA3AF]">{est.disclaimer}</p>
